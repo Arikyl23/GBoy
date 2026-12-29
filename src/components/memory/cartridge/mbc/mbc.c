@@ -237,12 +237,12 @@ byte* mbc_dump_ram(struct mbc* mbc, size_t* p_size) {
     return data;
 }
 
-byte mbc_read(struct mbc* mbc, const word addr) {
-    return (null_mbc_check(mbc) == false) ? mbc->iface->read(mbc->ctx, addr) : 0xFF;
+byte mbc_read(struct mbc* mbc, const enum bus source, const word addr) {
+    return (null_mbc_check(mbc) == false) ? mbc->iface->read(mbc->ctx, source, addr) : 0xFF;
 }
 
-void mbc_write(struct mbc* mbc, const word addr, const byte value) {
-    if (null_mbc_check(mbc) == false) { mbc->iface->write(mbc->ctx, addr, value); }
+void mbc_write(struct mbc* mbc, const enum bus source, const word addr, const byte value) {
+    if (null_mbc_check(mbc) == false) { mbc->iface->write(mbc->ctx, source, addr, value); }
     return;
 }
 

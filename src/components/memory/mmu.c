@@ -16,8 +16,14 @@
 
 LOG_MODULE_SETUP("MMU", CONFIG_MMU_MODULE_LOG_LEVEL);
 
-static byte (*m_cart_read)(struct cartridge* cart, const word addr)             = cartridge_read;
-void (*m_cart_write)(struct cartridge* cart, const word addr, const byte value) = cartridge_write;
+static byte (*m_cart_read)(struct cartridge* cart, const enum bus source, const word addr) =
+    cartridge_read;
+void (*m_cart_write)(
+    struct cartridge* cart,
+    const enum bus    source,
+    const word        addr,
+    const byte        value
+) = cartridge_write;
 
 static struct cartridge* m_cart                                  = NULL;
 static byte              m_vram[VRAM_BANK_SIZE]                  = {0};
@@ -145,7 +151,7 @@ int mmu_load_cartridge(struct cartridge* cart) {
 struct cartridge* mmu_eject_cartridge(void) {
     struct cartridge* rtn = m_cart;
     m_cart                = NULL;
-    log_debug("Cartridge ejected");
+    log_info("Cartridge ejected");
     return rtn;
 }
 // ========== API Defs ==========
@@ -156,23 +162,29 @@ static byte mmu_rom_read(const enum bus source, const word addr) {
     // Boot ROM read?
     if (addr <= ADDR_BOOT_ROM_END && mmu_io_read(source, REG_BANK) == 0) {
         value = m_boot_rom[addr - ADDR_BOOT_ROM_START];
-        log_debug(
-            "Boot ROM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-            bus_to_string(source),
-            addr,
-            value
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_debug(
+                "Boot ROM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+                bus_to_string(source),
+                addr,
+                value
+            );
+        }
         return value;
     }
 
     // Cartridge ROM read
-    value = m_cart_read(m_cart, addr);
-    log_debug(
-        "Cart ROM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    value = m_cart_read(m_cart, source, addr);
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "Cart ROM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_rom_write(const enum bus source, const word addr, const byte value) {
@@ -184,28 +196,31 @@ static void mmu_rom_write(const enum bus source, const word addr, const byte val
     return;
 }
 
-static inline bool mmu_vram_blocked(const enum bus source) {
-    byte ppu_mode = mmu_io_read(source, REG_STAT) & 0b00000011;
+static inline bool mmu_vram_blocked(void) {
+    byte ppu_mode = mmu_io_read(BUS_EXTERN, REG_STAT) & REG_STAT_MODE_MASK;
     return ppu_mode == 0x03;
 }
 static byte mmu_vram_read(const enum bus source, const word addr) {
     byte value = 0x00;
-    if (source == BUS_CPU && mmu_vram_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_vram_blocked() == true) {
         log_warn("CPU attempted to read from VRAM while PPU has it locked. Returned 0xFF instead.");
         return 0xFF;
     }
 
     value = m_vram[addr - ADDR_VRAM_START];
-    log_debug(
-        "VRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "VRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_vram_write(const enum bus source, const word addr, const byte value) {
-    if (source == BUS_CPU && mmu_vram_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_vram_blocked() == true) {
         log_warn("CPU attempted to write to VRAM while PPU has it locked. Write ignored.");
         return;
     }
@@ -223,18 +238,21 @@ static void mmu_vram_write(const enum bus source, const word addr, const byte va
 }
 
 static byte mmu_cart_ram_read(const enum bus source, const word addr) {
-    byte value = m_cart_read(m_cart, addr);
-    log_debug(
-        "Cart RAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    byte value = m_cart_read(m_cart, source, addr);
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "Cart RAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_cart_ram_write(const enum bus source, const word addr, const byte value) {
-    byte old_value = m_cart_read(m_cart, addr);
-    m_cart_write(m_cart, addr, value);
+    byte old_value = m_cart_read(m_cart, BUS_EXTERN, addr);
+    m_cart_write(m_cart, source, addr, value);
     log_debug(
         "Cart RAM Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue (before | after): 0x%.2X | 0x%.2X",
         bus_to_string(source),
@@ -253,16 +271,19 @@ static byte mmu_wram_read(const enum bus source, const word addr) {
         value = m_wram[0][addr - ADDR_WRAM_0_START];
     } else {
         // WRAM bank N
-        byte svbk = mmu_io_read(source, REG_SVBK) & 0b00000111;
-        value     = m_wram[svbk + 1][addr - ADDR_WRAM_N_START];
+        byte wbk = mmu_io_read(BUS_EXTERN, REG_WBK) & REG_WBK_MASK;
+        value    = m_wram[wbk + 1][addr - ADDR_WRAM_N_START];
     }
 
-    log_debug(
-        "WRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "WRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_wram_write(const enum bus source, const word addr, const byte value) {
@@ -274,40 +295,44 @@ static void mmu_wram_write(const enum bus source, const word addr, const byte va
         m_wram[0][addr - ADDR_WRAM_0_START] = value;
     } else {
         // WRAM bank N
-        byte svbk = mmu_io_read(source, REG_SVBK) & 0b00000111;
-        old_value = m_wram[svbk + 1][addr - ADDR_WRAM_N_START];
+        byte wbk  = mmu_io_read(BUS_EXTERN, REG_WBK) & REG_WBK_MASK;
+        old_value = m_wram[wbk + 1][addr - ADDR_WRAM_N_START];
 
-        m_wram[svbk + 1][addr - ADDR_WRAM_N_START] = value;
+        m_wram[wbk + 1][addr - ADDR_WRAM_N_START] = value;
     }
 
-    log_debug(
-        "WRAM Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue (before | after): 0x%.2X | 0x%.2X",
-        bus_to_string(source),
-        addr,
-        old_value,
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "WRAM Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue (before | after): 0x%.2X | 0x%.2X",
+            bus_to_string(source),
+            addr,
+            old_value,
+            value
+        );
+    }
     return;
 }
 
 static byte mmu_echo_ram_read(const enum bus source, const word addr) {
-    if (source == BUS_EXTERN) { return 0xFF; }
-
     // ECHO RAM address needs to be adjusted for WRAM
-    byte value = mmu_wram_read(source, addr - (ADDR_ECHO_RAM_START - ADDR_WRAM_START));
-    log_warn(
-        "ECHO RAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    byte value = mmu_wram_read(BUS_EXTERN, addr - (ADDR_ECHO_RAM_START - ADDR_WRAM_START));
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_warn(
+            "ECHO RAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_echo_ram_write(const enum bus source, const word addr, const byte value) {
     // ECHO RAM address needs to be adjusted for WRAM
     word wram_addr = addr - (ADDR_ECHO_RAM_START - ADDR_WRAM_START);
-    byte old_value = mmu_wram_read(source, wram_addr);
-    mmu_wram_write(source, wram_addr, value);
+    byte old_value = mmu_wram_read(BUS_EXTERN, wram_addr);
+    mmu_wram_write(BUS_EXTERN, wram_addr, value);
     log_warn(
         "ECHO RAM Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue (before | after): 0x%.2X | 0x%.2X",
         bus_to_string(source),
@@ -318,28 +343,31 @@ static void mmu_echo_ram_write(const enum bus source, const word addr, const byt
     return;
 }
 
-static inline bool mmu_oam_blocked(const enum bus source) {
-    byte ppu_mode = mmu_io_read(source, REG_STAT) & 0b00000011;
+static inline bool mmu_oam_blocked(void) {
+    byte ppu_mode = mmu_io_read(BUS_EXTERN, REG_STAT) & REG_STAT_MODE_MASK;
     return (ppu_mode == 0x02 || ppu_mode == 0x03);
 }
 static byte mmu_oam_read(const enum bus source, const word addr) {
     byte value = 0x00;
-    if (source == BUS_CPU && mmu_oam_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_oam_blocked() == true) {
         log_warn("CPU attempted to read from OAM while PPU has it locked. Returned 0xFF instead.");
         return 0xFF;
     }
 
     value = m_oam[addr - ADDR_OAM_START];
-    log_debug(
-        "OAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "OAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_oam_write(const enum bus source, const word addr, const byte value) {
-    if (source == BUS_CPU && mmu_oam_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_oam_blocked() == true) {
         log_warn("CPU attempted to write to OAM while PPU has it locked. Write ignored.");
         return;
     }
@@ -359,7 +387,7 @@ static void mmu_oam_write(const enum bus source, const word addr, const byte val
 static byte mmu_prohibited_read(const enum bus source, const word addr) {
     if (source == BUS_EXTERN) { return 0xFF; }
 
-    if (source == BUS_CPU && mmu_oam_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_oam_blocked() == true) {
         log_warn(
             "CPU attempted to read at prohibited address 0x%.4X. Returned 0xFF instead.",
             addr
@@ -379,7 +407,7 @@ static byte mmu_prohibited_read(const enum bus source, const word addr) {
     return 0xFF;
 }
 static void mmu_prohibited_write(const enum bus source, const word addr, const byte value) {
-    if (source == BUS_CPU && mmu_oam_blocked(source) == true) {
+    if (source == BUS_CPU && mmu_oam_blocked() == true) {
         log_warn("CPU attempted to write to prohibited address 0x%.4X. Write ignored.", addr);
         return;
     }
@@ -398,14 +426,17 @@ static void mmu_prohibited_write(const enum bus source, const word addr, const b
 
 static byte mmu_io_read(const enum bus source, const word addr) {
     byte value = m_io_registers[addr - ADDR_IO_REGISTERS_START];
-    log_debug(
-        "Hardware Register Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tRegister Name: %s\n\tValue: "
-        "0x%.2X",
-        bus_to_string(source),
-        addr,
-        hw_reg_to_string(addr),
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "Hardware Register Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tRegister Name: %s\n\tValue: "
+            "0x%.2X",
+            bus_to_string(source),
+            addr,
+            hw_reg_to_string(addr),
+            value
+        );
+    }
     return value;
 }
 static void mmu_io_write(const enum bus source, const word addr, const byte value) {
@@ -429,12 +460,15 @@ static void mmu_io_write(const enum bus source, const word addr, const byte valu
 
 static byte mmu_hram_read(const enum bus source, const word addr) {
     byte value = m_hram[addr - ADDR_HRAM_START];
-    log_debug(
-        "HRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
-        bus_to_string(source),
-        addr,
-        value
-    );
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "HRAM Read:\n\tSource: %s\n\tAddr: 0x%.4X\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            addr,
+            value
+        );
+    }
     return value;
 }
 static void mmu_hram_write(const enum bus source, const word addr, const byte value) {
@@ -451,7 +485,14 @@ static void mmu_hram_write(const enum bus source, const word addr, const byte va
 }
 
 static byte mmu_ie_read(const enum bus source) {
-    log_debug("IE Register Read:\n\tSource: %s\n\tValue: 0x%.2X", bus_to_string(source), m_reg_ie);
+    // Only log read if it is from an internal bus
+    if (source != BUS_EXTERN) {
+        log_debug(
+            "IE Register Read:\n\tSource: %s\n\tValue: 0x%.2X",
+            bus_to_string(source),
+            m_reg_ie
+        );
+    }
     return m_reg_ie;
 }
 static void mmu_ie_write(const enum bus source, const byte value) {
@@ -488,8 +529,13 @@ static void mmu_invalid_write(const enum bus source, const word addr) {
 // ========== Testing API Defs ==========
 #ifdef TESTING
 void mmu_testing_set_cartridge_hooks(
-    byte (*cart_read)(struct cartridge* cart, const word addr),
-    void (*cart_write)(struct cartridge* cart, const word addr, const byte value)
+    byte (*cart_read)(struct cartridge* cart, const enum bus source, const word addr),
+    void (*cart_write)(
+        struct cartridge* cart,
+        const enum bus    source,
+        const word        addr,
+        const byte        value
+    )
 ) {
     m_cart_read  = (cart_read == NULL) ? cartridge_read : cart_read;
     m_cart_write = (cart_write == NULL) ? cartridge_write : cart_write;

@@ -162,7 +162,10 @@
 #define REG_OCPS  0xFF6A
 #define REG_OCPD  0xFF6B
 #define REG_OPRI  0xFF6C
-#define REG_SVBK  0xFF70
+
+#define REG_WBK      0xFF70 /** @brief WRAM bank. */
+#define REG_WBK_MASK 0x07   /** @brief 0b00000111 | (R/W) | Valid WBK bits. */
+
 #define REG_PCM12 0xFF76
 #define REG_PCM34 0xFF77
 #define REG_IE    0xFFFF
@@ -283,7 +286,7 @@ static inline const char* hw_reg_to_string(word reg_addr) {
         return "OCPD";
     case REG_OPRI:
         return "OPRI";
-    case REG_SVBK:
+    case REG_WBK:
         return "SVBK";
     case REG_PCM12:
         return "PCM12";

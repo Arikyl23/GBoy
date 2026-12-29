@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "DEFINES.h"
+#include "components/memory/bus.h"
 #include "components/memory/cartridge/cartridge.h"
 #include "components/memory/cartridge/structs/cartridge.h"
 #include "components/memory/memory_map.h"
@@ -173,14 +174,14 @@ static bool test_instantiate_rom(void) {
     ASSERT_NOT_NULL(cart, "Failed to create cartridge from valid ROM");
 
     // Force mode 0
-    cartridge_write(cart, addr_bank_mode_sel, 0x00);
+    cartridge_write(cart, BUS_EXTERN, addr_bank_mode_sel, 0x00);
     // Verify ROM is seeded correctly and banking works
     for (int i = 0; i < 4; i++) {
-        cartridge_write(cart, addr_rom_bank_num, i);
+        cartridge_write(cart, BUS_EXTERN, addr_rom_bank_num, i);
         byte expected_value_lo = 0 ^ 0xFF;         // Never changes in mode 0
         int  bank_hi           = (i == 0) ? 1 : i; // cannot be bank 0
         byte expected_value_hi = bank_hi ^ 0xFF;
-        byte received_value    = cartridge_read(cart, ADDR_CART_ROM_LOW_START);
+        byte received_value    = cartridge_read(cart, BUS_EXTERN, ADDR_CART_ROM_LOW_START);
         ASSERT_EQ(
             received_value,
             expected_value_lo,
@@ -190,7 +191,7 @@ static bool test_instantiate_rom(void) {
             expected_value_lo,
             received_value
         );
-        received_value = cartridge_read(cart, ADDR_CART_ROM_HIGH_START);
+        received_value = cartridge_read(cart, BUS_EXTERN, ADDR_CART_ROM_HIGH_START);
         ASSERT_EQ(
             received_value,
             expected_value_hi,
@@ -213,14 +214,14 @@ static bool test_persistant_ram(void) {
     const word addr_ram_enable    = 0x0000;
     const word addr_ram_bank_num  = 0x4000;
     const word addr_bank_mode_sel = 0x6000;
-    cartridge_write(cart, addr_ram_enable, 0x0A);
-    cartridge_write(cart, addr_bank_mode_sel, 0x01);
+    cartridge_write(cart, BUS_EXTERN, addr_ram_enable, 0x0A);
+    cartridge_write(cart, BUS_EXTERN, addr_bank_mode_sel, 0x01);
 
     // Seed Cart
     for (int i = 0; i < 4; i++) {
-        cartridge_write(cart, addr_ram_bank_num, i);
+        cartridge_write(cart, BUS_EXTERN, addr_ram_bank_num, i);
         byte seed_value = i ^ 0xFF;
-        cartridge_write(cart, ADDR_CART_RAM_START, seed_value);
+        cartridge_write(cart, BUS_EXTERN, ADDR_CART_RAM_START, seed_value);
     }
 
     // Write Cart to file

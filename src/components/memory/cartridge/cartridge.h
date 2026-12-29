@@ -5,6 +5,7 @@
 #pragma once
 
 #include "DEFINES.h"
+#include "components/memory/bus.h"
 
 /** @brief Gameboy Cartridge. */
 struct cartridge;
@@ -20,19 +21,26 @@ struct cartridge* cartridge_create(const char* filename);
 /**
  * @brief Performs a read operation on the cartridge.
  * @param cart Cartridge to read from.
+ * @param source Bus source the read request is coming from.
  * @param addr Address to read from inside the cartridge.
  * @returns Value at the specified address. 0xFF is returned on undefined reads.
  */
-byte cartridge_read(struct cartridge* cart, const word addr);
+byte cartridge_read(struct cartridge* cart, const enum bus source, const word addr);
 
 /**
  * @brief Performs a write operation on the cartridge.
  * @param cart Cartridge to write to.
+ * @param source Bus source the write request is coming from.
  * @param addr Address to write to inside the cartridge.
  * @param value Value to write.
  * @note Writes to undefined addresses are ignored (do not corrupt).
  */
-void cartridge_write(struct cartridge* cart, const word addr, const byte value);
+void cartridge_write(
+    struct cartridge* cart,
+    const enum bus    source,
+    const word        addr,
+    const byte        value
+);
 
 /**
  * @brief Saves the Cartridges RAM to a .sav file.

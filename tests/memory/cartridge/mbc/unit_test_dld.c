@@ -122,7 +122,7 @@ static bool test_interface_read(void) {
     setup_fill_fixtures(0);
 
     for (dword test_addr = 0x0000; test_addr < 0xFFFF; test_addr++) {
-        byte received_value = fixture_iface->read(fixture_ctx, test_addr);
+        byte received_value = fixture_iface->read(fixture_ctx, BUS_EXTERN, test_addr);
         byte expected_value;
 
         if (test_addr >= ADDR_CART_ROM_START && test_addr <= ADDR_CART_ROM_END) {
@@ -151,7 +151,7 @@ static bool test_interface_read(void) {
     setup_fill_fixtures(1);
 
     for (dword test_addr = 0x0000; test_addr < 0xFFFF; test_addr++) {
-        byte received_value = fixture_iface->read(fixture_ctx, test_addr);
+        byte received_value = fixture_iface->read(fixture_ctx, BUS_EXTERN, test_addr);
         byte expected_value;
 
         if (test_addr >= ADDR_CART_ROM_START && test_addr <= ADDR_CART_ROM_END) {
@@ -188,8 +188,8 @@ static bool test_interface_write(void) {
         byte received_value;
         byte expected_value;
 
-        fixture_iface->write(fixture_ctx, test_addr, test_value);
-        received_value = fixture_iface->read(fixture_ctx, test_addr);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, test_addr, test_value);
+        received_value = fixture_iface->read(fixture_ctx, BUS_EXTERN, test_addr);
 
         if (test_addr >= ADDR_CART_ROM_START && test_addr <= ADDR_CART_ROM_END) {
             expected_value = 0xAA; // Cant write to ROM, should expect seeded value
@@ -222,8 +222,8 @@ static bool test_interface_write(void) {
         byte received_value;
         byte expected_value;
 
-        fixture_iface->write(fixture_ctx, test_addr, test_value);
-        received_value = fixture_iface->read(fixture_ctx, test_addr);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, test_addr, test_value);
+        received_value = fixture_iface->read(fixture_ctx, BUS_EXTERN, test_addr);
 
         if (test_addr >= ADDR_CART_ROM_START && test_addr <= ADDR_CART_ROM_END) {
             expected_value = 0xAA; // Can't write to ROM, should expect seeded value

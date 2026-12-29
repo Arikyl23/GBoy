@@ -259,22 +259,27 @@ err:
     return NULL;
 }
 
-byte cartridge_read(struct cartridge* cart, const word addr) {
+byte cartridge_read(struct cartridge* cart, const enum bus source, const word addr) {
     if (cart == NULL) {
         log_error("Invalid Cartridge Object.");
         return 0xFF;
     }
 
-    return mbc_read(cart->mbc, addr);
+    return mbc_read(cart->mbc, source, addr);
 }
 
-void cartridge_write(struct cartridge* cart, const word addr, const byte value) {
+void cartridge_write(
+    struct cartridge* cart,
+    const enum bus    source,
+    const word        addr,
+    const byte        value
+) {
     if (cart == NULL) {
         log_error("Invalid Cartridge Object.");
         return;
     }
 
-    mbc_write(cart->mbc, addr, value);
+    mbc_write(cart->mbc, source, addr, value);
 }
 
 int cartridge_save(struct cartridge* cart) {

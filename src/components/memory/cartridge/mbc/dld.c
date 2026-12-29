@@ -17,8 +17,8 @@ LOG_MODULE_SETUP("DLD", CONFIG_DLD_MODULE_LOG_LEVEL);
 
 static byte* dld_rom(void* ctx, size_t* size);
 static byte* dld_ram(void* ctx, size_t* size);
-static byte  dld_read(void* ctx, const word addr);
-static void  dld_write(void* ctx, const word addr, const byte value);
+static byte  dld_read(void* ctx, const enum bus source, const word addr);
+static void  dld_write(void* ctx, const enum bus source, const word addr, const byte value);
 
 static const struct mbc_iface m_dld_iface =
     {.rom = dld_rom, .ram = dld_ram, .read = dld_read, .write = dld_write, .destroy = dld_destroy};
@@ -104,7 +104,7 @@ static byte* dld_ram(void* ctx, size_t* size) {
     return dld_ctx->ram;
 }
 
-static byte dld_read(void* ctx, const word addr) {
+static byte dld_read(void* ctx, const enum bus source, const word addr) {
     if (ctx == NULL) {
         log_error("Attempted to read from a NULL DLD context! Returned 0xFF");
         return 0xFF;
@@ -114,36 +114,45 @@ static byte dld_read(void* ctx, const word addr) {
 
     if (addr >= ADDR_CART_ROM_START && addr <= ADDR_CART_ROM_END) {
         byte value = dld_ctx->rom[addr - ADDR_CART_ROM_START];
-        log_debug(
-            "DLD ROM Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0x%.2X",
-            addr,
-            value
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_debug(
+                "DLD ROM Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0x%.2X",
+                addr,
+                value
+            );
+        }
         return value;
     } else if (dld_ctx->ram != NULL && addr >= ADDR_CART_RAM_START && addr <= ADDR_CART_RAM_END) {
         byte value = dld_ctx->ram[addr - ADDR_CART_RAM_START];
-        log_debug(
-            "DLD RAM Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0x%.2X",
-            addr,
-            value
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_debug(
+                "DLD RAM Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0x%.2X",
+                addr,
+                value
+            );
+        }
         return value;
     } else {
-        log_warn(
-            "DLD Out-of-Bounds Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0xFF",
-            addr
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_warn(
+                "DLD Out-of-Bounds Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0xFF",
+                addr
+            );
+        }
         return 0xFF;
     }
 }
 
-static void dld_write(void* ctx, const word addr, const byte value) {
+static void dld_write(void* ctx, const enum bus source, const word addr, const byte value) {
     if (ctx == NULL) {
         log_error("Attempted to write to a NULL DLD context! Write ignored.");
         return;

@@ -21,8 +21,8 @@ LOG_MODULE_SETUP("MBC1", CONFIG_MBC1_MODULE_LOG_LEVEL);
 
 static byte* mbc1_rom(void* ctx, size_t* size);
 static byte* mbc1_ram(void* ctx, size_t* size);
-static byte  mbc1_read(void* ctx, const word addr);
-static void  mbc1_write(void* ctx, const word addr, const byte value);
+static byte  mbc1_read(void* ctx, const enum bus source, const word addr);
+static void  mbc1_write(void* ctx, const enum bus source, const word addr, const byte value);
 
 static dword calc_rom_addr(const struct mbc1_context* ctx, const word addr);
 static dword calc_ram_addr(const struct mbc1_context* ctx, const word addr);
@@ -173,7 +173,7 @@ static byte* mbc1_ram(void* ctx, size_t* size) {
     return mbc1_ctx->ram;
 }
 
-static byte mbc1_read(void* ctx, const word addr) {
+static byte mbc1_read(void* ctx, const enum bus source, const word addr) {
     if (ctx == NULL) {
         log_error("Attempted to read from a NULL MBC1 context! Returned 0xFF");
         return 0xFF;
@@ -183,42 +183,54 @@ static byte mbc1_read(void* ctx, const word addr) {
 
     if (addr >= ADDR_CART_ROM_START && addr <= ADDR_CART_ROM_END) {
         byte value = mbc1_ctx->rom[calc_rom_addr(mbc1_ctx, addr)];
-        log_debug(
-            "MBC1 ROM Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0x%.2X",
-            addr,
-            value
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_debug(
+                "MBC1 ROM Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0x%.2X",
+                addr,
+                value
+            );
+        }
         return value;
     } else if (mbc1_ctx->ram != NULL && addr >= ADDR_CART_RAM_START && addr <= ADDR_CART_RAM_END) {
         if ((mbc1_ctx->ram_enable & 0x0A) != 0x0A) {
-            log_debug("MBC1 RAM Read:\n"
-                      "\tRAM is disabled. Returned 0xFF");
+            // Only log read if it is from an internal bus
+            if (source != BUS_EXTERN) {
+                log_debug("MBC1 RAM Read:\n"
+                          "\tRAM is disabled. Returned 0xFF");
+            }
             return 0xFF;
         }
 
         byte value = mbc1_ctx->ram[calc_ram_addr(mbc1_ctx, addr)];
-        log_debug(
-            "MBC1 RAM Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0x%.2X",
-            addr,
-            value
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_debug(
+                "MBC1 RAM Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0x%.2X",
+                addr,
+                value
+            );
+        }
         return value;
     } else {
-        log_warn(
-            "MBC1 Out-of-Bounds Read:\n"
-            "\tADDR: 0x%.4X\n"
-            "\tValue: 0xFF",
-            addr
-        );
+        // Only log read if it is from an internal bus
+        if (source != BUS_EXTERN) {
+            log_warn(
+                "MBC1 Out-of-Bounds Read:\n"
+                "\tADDR: 0x%.4X\n"
+                "\tValue: 0xFF",
+                addr
+            );
+        }
         return 0xFF;
     }
 }
 
-static void mbc1_write(void* ctx, const word addr, const byte value) {
+static void mbc1_write(void* ctx, const enum bus source, const word addr, const byte value) {
     if (ctx == NULL) {
         log_error("Attempted to write to a NULL MBC1 context! Write ignored.");
         return;

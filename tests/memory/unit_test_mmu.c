@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "DEFINES.h"
+#include "components/memory/bus.h"
 #include "components/memory/hw_registers.h"
 #include "components/memory/memory_map.h"
 #include "components/memory/mmu.h"
@@ -46,8 +47,13 @@ bool assert_bus_write(byte* p_test_byte, const word test_addr, const byte test_v
 bool assert_bus_no_write(byte* p_test_byte, const word test_addr, const byte test_value);
 
 void reset_mock(void);
-byte hook_cart_read(struct cartridge* cart, const word addr);
-void hook_cart_write(struct cartridge* cart, const word addr, const byte value);
+byte hook_cart_read(struct cartridge* cart, const enum bus source, const word addr);
+void hook_cart_write(
+    struct cartridge* cart,
+    const enum bus    source,
+    const word        addr,
+    const byte        value
+);
 bool assert_cart_read(const word addr, const byte expected_value);
 bool assert_cart_no_read(const word addr, const byte expected_value);
 bool assert_cart_write(const word addr, const byte value);
@@ -233,7 +239,7 @@ bool test_memory_mapping_wram(void) {
     // Reset Memory (reseeds everything)
     reset_memory();
     // Ensure wram bank register is 0x00
-    mmu_testing_get_io_registers()[REG_SVBK - ADDR_IO_REGISTERS_START] = 0x00;
+    mmu_testing_get_io_registers()[REG_WBK - ADDR_IO_REGISTERS_START] = 0x00;
 
     // Test lower boundary
     // (inside)
@@ -293,7 +299,7 @@ bool test_memory_mapping_echo_ram(void) {
     // Reset Memory (reseeds everything)
     reset_memory();
     // Ensure wram bank register is 0x00 (forces upper bank to bank 1)
-    mmu_testing_get_io_registers()[REG_SVBK - ADDR_IO_REGISTERS_START] = 0x00;
+    mmu_testing_get_io_registers()[REG_WBK - ADDR_IO_REGISTERS_START] = 0x00;
 
     // Test lower boundary
     // (inside)
@@ -449,12 +455,17 @@ void reset_mock(void) {
     m_mock_last_addr    = 0x0000;
     m_mock_last_value   = m_fill_pattern;
 }
-byte hook_cart_read(struct cartridge* cart, const word addr) {
+byte hook_cart_read(struct cartridge* cart, const enum bus source, const word addr) {
     m_mock_read_called = true;
     m_mock_last_addr   = addr;
     return m_mock_last_value;
 }
-void hook_cart_write(struct cartridge* cart, const word addr, const byte value) {
+void hook_cart_write(
+    struct cartridge* cart,
+    const enum bus    source,
+    const word        addr,
+    const byte        value
+) {
     m_mock_write_called = true;
     m_mock_last_addr    = addr;
     m_mock_last_value   = value;

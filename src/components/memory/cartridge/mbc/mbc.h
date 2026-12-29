@@ -7,6 +7,7 @@
 #include <stddef.h>
 
 #include "DEFINES.h"
+#include "components/memory/bus.h"
 #include "components/memory/cartridge/cartridge_type.h"
 #include "components/memory/cartridge/ram_size.h"
 #include "components/memory/cartridge/rom_size.h"
@@ -68,19 +69,21 @@ byte* mbc_dump_ram(struct mbc* mbc, size_t* p_size);
 /**
  * @brief Reads data inside an MBC at the specified address.
  * @param mbc MBC to read from. Must not be `NULL`.
+ * @param source Bus source the read is coming from.
  * @param addr Address to read at.
  * @returns The value at given address inside the MBC.
  * @note If the read is undefined, a value of 0xFF is returned instead.
  */
-byte  mbc_read(struct mbc* mbc, const word addr);
+byte  mbc_read(struct mbc* mbc, const enum bus source, const word addr);
 /**
  * @brief Writes data inside an MBC at the specified address.
  * @param mbc MBC to write to. Must not be `NULL`
+ * @param source Bus source the write is coming from.
  * @param addr Address to write to.
  * @param value Value to write.
  * @note If the write is undefined, the write is ignored.
  */
-void  mbc_write(struct mbc* mbc, const word addr, const byte value);
+void  mbc_write(struct mbc* mbc, const enum bus source, const word addr, const byte value);
 /**
  * @brief Cleans up the resources allocated by the MBC.
  * @param p_mbc MBC to cleanup.

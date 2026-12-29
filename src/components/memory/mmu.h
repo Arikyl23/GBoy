@@ -51,8 +51,13 @@ struct cartridge* mmu_eject_cartridge(void);
 // ========== Testing ==========
 #ifdef TESTING
 void mmu_testing_set_cartridge_hooks(
-    byte (*cart_read)(struct cartridge* cart, const word addr),
-    void (*cart_write)(struct cartridge* cart, const word addr, const byte value)
+    byte (*cart_read)(struct cartridge* cart, const enum bus source, const word addr),
+    void (*cart_write)(
+        struct cartridge* cart,
+        const enum bus    source,
+        const word        addr,
+        const byte        value
+    )
 );
 struct cartridge* mmu_testing_get_cart(void);
 byte*             mmu_testing_get_vram(void);

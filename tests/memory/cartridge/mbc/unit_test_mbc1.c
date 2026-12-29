@@ -280,7 +280,7 @@ static bool test_interface_read(void) {
     fixture_ctx->ram[addr_ram - ADDR_CART_RAM_START] = seed_value_ram;
 
     // Verify ROM read
-    byte result = fixture_iface->read(fixture_ctx, addr_rom);
+    byte result = fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_rom);
     ASSERT_EQ(
         result,
         seed_value_rom,
@@ -291,7 +291,7 @@ static bool test_interface_read(void) {
 
     // Verify Disabled RAM read
     fixture_ctx->ram_enable = 0x00;
-    result                  = fixture_iface->read(fixture_ctx, addr_ram);
+    result                  = fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_ram);
     ASSERT_EQ(
         result,
         expected_bad_read,
@@ -302,7 +302,7 @@ static bool test_interface_read(void) {
 
     // Verify Enabled RAM read
     fixture_ctx->ram_enable = 0x0A;
-    result                  = fixture_iface->read(fixture_ctx, addr_ram);
+    result                  = fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_ram);
     ASSERT_EQ(
         result,
         seed_value_ram,
@@ -312,7 +312,7 @@ static bool test_interface_read(void) {
     );
 
     // Attempt out of bounds reads
-    result = fixture_iface->read(fixture_ctx, ADDR_VRAM_START);
+    result = fixture_iface->read(fixture_ctx, BUS_EXTERN, ADDR_VRAM_START);
     ASSERT_EQ(
         result,
         expected_bad_read,
@@ -344,7 +344,7 @@ static bool test_interface_write(void) {
     fixture_ctx->ram[addr_ram - ADDR_CART_RAM_START] = seed_value_ram;
 
     // Verify ROM Write fails
-    fixture_iface->write(fixture_ctx, addr_rom, write_value);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_rom, write_value);
     ASSERT_EQ(
         fixture_ctx->rom[addr_rom],
         seed_value_rom,
@@ -355,7 +355,7 @@ static bool test_interface_write(void) {
 
     // Verify Disabled RAM write fails
     fixture_ctx->ram_enable = 0x00;
-    fixture_iface->write(fixture_ctx, addr_ram, write_value);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_ram, write_value);
     ASSERT_EQ(
         fixture_ctx->ram[addr_ram - ADDR_CART_RAM_START],
         seed_value_ram,
@@ -366,7 +366,7 @@ static bool test_interface_write(void) {
 
     // Verify Enabled RAM write
     fixture_ctx->ram_enable = 0x0A;
-    fixture_iface->write(fixture_ctx, addr_ram, write_value);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_ram, write_value);
     ASSERT_EQ(
         fixture_ctx->ram[addr_ram - ADDR_CART_RAM_START],
         write_value,
@@ -445,19 +445,19 @@ static bool fuzz_rom(const enum rom_size r_size) {
     // ROM low should be locked to bank 00
     // ROM high is only banked with rom banking number
     // ROM high cannot be mapped to bank 00
-    fixture_iface->write(fixture_ctx, addr_reg_banking_mode, 0x00);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_banking_mode, 0x00);
     ASSERT_EQ(fixture_ctx->banking_mode, 0x00, "Failed to set banking mode to 0");
 
     // Iterate over ALL 128 possible banks
     for (int bank = 0; bank < 128; bank++) {
         // Select Bank
-        fixture_iface->write(fixture_ctx, addr_reg_rom_bank_num, bank & 0x1F);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_rom_bank_num, bank & 0x1F);
         ASSERT_EQ(
             fixture_ctx->rom_bank_number,
             (byte)(bank & 0x1F),
             "Failed to set ROM banking number"
         );
-        fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, (bank >> 5) & 0x03);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_ram_bank_num, (bank >> 5) & 0x03);
         ASSERT_EQ(
             fixture_ctx->ram_bank_number,
             (bank >> 5) & 0x03,
@@ -473,14 +473,14 @@ static bool fuzz_rom(const enum rom_size r_size) {
 
         // Verify
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_rom_low),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_rom_low),
             expected_low_val,
             "Remapped low ROM in mode 0: Bank %i on %i-bank ROM. Expected bank 0",
             bank,
             phys_banks
         );
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_rom_high),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_rom_high),
             expected_high_val,
             "Masking Error High in mode 0: Bank %i on %i-bank ROM. Expected bank %i",
             bank,
@@ -491,7 +491,7 @@ static bool fuzz_rom(const enum rom_size r_size) {
 
     // Test Mode 1
     // ROM low/high can both be remapped now
-    fixture_iface->write(fixture_ctx, addr_reg_banking_mode, 0x01);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_banking_mode, 0x01);
     ASSERT_EQ(fixture_ctx->banking_mode, 0x01, "Failed to set banking mode to 1");
 
     // Iterate over ALL 128 possible banks
@@ -499,8 +499,8 @@ static bool fuzz_rom(const enum rom_size r_size) {
         // Select bank
         // First 5 bits are written to ROM bank number
         // Last 2 bits are written to RAM bank number
-        fixture_iface->write(fixture_ctx, addr_reg_rom_bank_num, bank & 0x1F);
-        fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, (bank >> 5) & 0x03);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_rom_bank_num, bank & 0x1F);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_ram_bank_num, (bank >> 5) & 0x03);
 
         // Get expected values
         int requested_high = bank;
@@ -513,7 +513,7 @@ static bool fuzz_rom(const enum rom_size r_size) {
 
         // Verify
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_rom_low),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_rom_low),
             expected_low_val,
             "Masking Error Low: Bank %i on %i-bank ROM. Expected bank %i",
             bank,
@@ -522,7 +522,7 @@ static bool fuzz_rom(const enum rom_size r_size) {
         );
 
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_rom_high),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_rom_high),
             expected_high_val,
             "Masking Error High: Bank %i on %i-bank ROM. Expected bank %i",
             bank,
@@ -551,18 +551,18 @@ static bool fuzz_ram(const enum ram_size r_size) {
 
     // Enable RAM
     // Functionality of the enable register is tested in a previous test
-    fixture_iface->write(fixture_ctx, addr_reg_ram_enabled, 0x0A);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_ram_enabled, 0x0A);
     ASSERT_EQ(fixture_ctx->ram_enable, 0x0A, "Failed to set RAM enable to 0x0A");
 
     // First test in Mode 0
     // RAM should be locked to bank 00
-    fixture_iface->write(fixture_ctx, addr_reg_banking_mode, 0x00);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_banking_mode, 0x00);
     ASSERT_EQ(fixture_ctx->banking_mode, 0x00, "Failed to set banking mode to 0");
 
     // Iterate over ALL 4 possible banks
     for (int bank = 0; bank < 4; bank++) {
         // Select Bank
-        fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, bank & 0x03);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_ram_bank_num, bank & 0x03);
         ASSERT_EQ(
             fixture_ctx->ram_bank_number,
             (byte)(bank & 0x03),
@@ -574,7 +574,7 @@ static bool fuzz_ram(const enum ram_size r_size) {
 
         // Verify
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_ram),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_ram),
             expected_val,
             "Remapped RAM in mode 0: Bank %i on %i-bank RAM. Expected bank 0",
             bank,
@@ -584,13 +584,13 @@ static bool fuzz_ram(const enum ram_size r_size) {
 
     // Test Mode 1
     // RAM can be remapped now
-    fixture_iface->write(fixture_ctx, addr_reg_banking_mode, 0x01);
+    fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_banking_mode, 0x01);
     ASSERT_EQ(fixture_ctx->banking_mode, 0x01, "Failed to set banking mode to 1");
 
     // Iterate over ALL 4 possible banks
     for (int bank = 0; bank < 4; bank++) {
         // Select Bank
-        fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, bank & 0x03);
+        fixture_iface->write(fixture_ctx, BUS_EXTERN, addr_reg_ram_bank_num, bank & 0x03);
         ASSERT_EQ(
             fixture_ctx->ram_bank_number,
             (byte)(bank & 0x03),
@@ -603,7 +603,7 @@ static bool fuzz_ram(const enum ram_size r_size) {
 
         // Verify
         ASSERT_EQ(
-            fixture_iface->read(fixture_ctx, addr_ram),
+            fixture_iface->read(fixture_ctx, BUS_EXTERN, addr_ram),
             expected_val,
             "Remapped RAM in mode 1: Bank %i on %i-bank RAM. Expected bank %i",
             bank,

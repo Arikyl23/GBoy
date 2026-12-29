@@ -5,6 +5,7 @@
  */
 #include <stdbool.h>
 
+#include "components/memory/bus.h"
 #include "components/memory/cartridge/mbc/dld.h"
 #include "components/memory/cartridge/mbc/mbc.h"
 #include "components/memory/cartridge/mbc/mbc1.h"
@@ -134,7 +135,7 @@ static bool test_dld_read_write(void) {
     const word rom_addr             = 0x1000;
     const word internal_rom_addr    = rom_addr - ADDR_CART_ROM_START;
     dld_ctx->rom[internal_rom_addr] = seed_value;
-    mbc_write(mbc, rom_addr, test_pattern); // Attempt to overwrite
+    mbc_write(mbc, BUS_EXTERN, rom_addr, test_pattern); // Attempt to overwrite
     byte returned_value = dld_ctx->rom[internal_rom_addr];
     ASSERT_EQ(
         returned_value,
@@ -143,7 +144,7 @@ static bool test_dld_read_write(void) {
         seed_value,
         returned_value
     );
-    returned_value = mbc_read(mbc, rom_addr);
+    returned_value = mbc_read(mbc, BUS_EXTERN, rom_addr);
     ASSERT_EQ(
         returned_value,
         seed_value,
@@ -157,7 +158,7 @@ static bool test_dld_read_write(void) {
     const word ram_addr             = 0xA000;
     const word internal_ram_addr    = ram_addr - ADDR_CART_RAM_START;
     dld_ctx->ram[internal_ram_addr] = seed_value;
-    mbc_write(mbc, ram_addr, test_pattern);
+    mbc_write(mbc, BUS_EXTERN, ram_addr, test_pattern);
     returned_value = dld_ctx->ram[internal_ram_addr];
     ASSERT_EQ(
         returned_value,
@@ -166,7 +167,7 @@ static bool test_dld_read_write(void) {
         test_pattern,
         returned_value
     );
-    returned_value = mbc_read(mbc, ram_addr);
+    returned_value = mbc_read(mbc, BUS_EXTERN, ram_addr);
     ASSERT_EQ(
         returned_value,
         test_pattern,
@@ -177,7 +178,7 @@ static bool test_dld_read_write(void) {
 
     // Test Undefined Read functionality
     const word test_addr = ADDR_VRAM_START;
-    returned_value       = mbc_read(mbc, test_addr);
+    returned_value       = mbc_read(mbc, BUS_EXTERN, test_addr);
     ASSERT_EQ(
         returned_value,
         0xFF,
@@ -347,13 +348,13 @@ static bool test_mbc1_read_write(void) {
     byte returned_value;
 
     // Setup Registers
-    mbc_write(mbc, addr_reg_ram_enabled, 0x0A);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_ram_enabled, 0x0A);
     ASSERT_EQ(mbc1_ctx->ram_enable, 0x0A, "Failed to set RAM Enable to 0x0A");
-    mbc_write(mbc, addr_reg_rom_bank_num, 0x01);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_rom_bank_num, 0x01);
     ASSERT_EQ(mbc1_ctx->rom_bank_number, 0x01, "Failed to set ROM Bank Number to 0x01");
-    mbc_write(mbc, addr_reg_ram_bank_num, 0x00);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_ram_bank_num, 0x00);
     ASSERT_EQ(mbc1_ctx->ram_bank_number, 0x00, "Failed to set RAM Bank Number to 0x00");
-    mbc_write(mbc, addr_reg_banking_mode, 0x01);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_banking_mode, 0x01);
     ASSERT_EQ(mbc1_ctx->banking_mode, 0x01, "Failed to set Banking Mode to 0x01");
 
     // Test ROM: Verify it is Read-Only and that banking works
@@ -364,7 +365,7 @@ static bool test_mbc1_read_write(void) {
     };
     for (int i = 0; i < 2; i++) {
         mbc1_ctx->rom[addr_rom_internal[i]] = seed_values[i];
-        mbc_write(mbc, addr_rom_high, test_pattern);
+        mbc_write(mbc, BUS_EXTERN, addr_rom_high, test_pattern);
         returned_value = mbc1_ctx->rom[addr_rom_internal[i]];
         ASSERT_EQ(
             returned_value,
@@ -373,7 +374,7 @@ static bool test_mbc1_read_write(void) {
             seed_values[i],
             returned_value
         );
-        returned_value = mbc_read(mbc, addr_rom_high);
+        returned_value = mbc_read(mbc, BUS_EXTERN, addr_rom_high);
         ASSERT_EQ(
             returned_value,
             seed_values[i],
@@ -381,18 +382,18 @@ static bool test_mbc1_read_write(void) {
             seed_values[i],
             returned_value
         );
-        mbc_write(mbc, addr_reg_rom_bank_num, 0x02);
+        mbc_write(mbc, BUS_EXTERN, addr_reg_rom_bank_num, 0x02);
         ASSERT_EQ(mbc1_ctx->rom_bank_number, 0x02, "Failed to set ROM bank number to 0x02");
     }
 
     // Ensure Registers weren't overridden by accident
-    mbc_write(mbc, addr_reg_ram_enabled, 0x0A);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_ram_enabled, 0x0A);
     ASSERT_EQ(mbc1_ctx->ram_enable, 0x0A, "Failed to set RAM Enable to 0x0A");
-    mbc_write(mbc, addr_reg_rom_bank_num, 0x01);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_rom_bank_num, 0x01);
     ASSERT_EQ(mbc1_ctx->rom_bank_number, 0x01, "Failed to set ROM Bank Number to 0x01");
-    mbc_write(mbc, addr_reg_ram_bank_num, 0x00);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_ram_bank_num, 0x00);
     ASSERT_EQ(mbc1_ctx->ram_bank_number, 0x00, "Failed to set RAM Bank Number to 0x00");
-    mbc_write(mbc, addr_reg_banking_mode, 0x01);
+    mbc_write(mbc, BUS_EXTERN, addr_reg_banking_mode, 0x01);
     ASSERT_EQ(mbc1_ctx->banking_mode, 0x01, "Failed to set Banking Mode to 0x01");
 
     // Test RAM: Verify Read-Write functionality
@@ -403,7 +404,7 @@ static bool test_mbc1_read_write(void) {
     };
     for (int i = 0; i < 2; i++) {
         mbc1_ctx->ram[addr_ram_internal[i]] = seed_values[i];
-        mbc_write(mbc, addr_ram, test_pattern);
+        mbc_write(mbc, BUS_EXTERN, addr_ram, test_pattern);
         returned_value = mbc1_ctx->ram[addr_ram_internal[i]];
         ASSERT_EQ(
             returned_value,
@@ -412,7 +413,7 @@ static bool test_mbc1_read_write(void) {
             test_pattern,
             returned_value
         );
-        returned_value = mbc_read(mbc, addr_ram);
+        returned_value = mbc_read(mbc, BUS_EXTERN, addr_ram);
         ASSERT_EQ(
             returned_value,
             test_pattern,
@@ -420,11 +421,11 @@ static bool test_mbc1_read_write(void) {
             test_pattern,
             returned_value
         );
-        mbc_write(mbc, addr_reg_ram_bank_num, 0x01);
+        mbc_write(mbc, BUS_EXTERN, addr_reg_ram_bank_num, 0x01);
     }
 
     // Test Undefined Read
-    returned_value = mbc_read(mbc, ADDR_VRAM_START);
+    returned_value = mbc_read(mbc, BUS_EXTERN, ADDR_VRAM_START);
     ASSERT_EQ(
         returned_value,
         0xFF,
