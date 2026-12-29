@@ -43,7 +43,7 @@ static const CPU_INSTR m_opcode_table[0x100] = {
 /* 0xB_ */ cpu_opcode_OR_rA_rB,  cpu_opcode_OR_rA_rC,   cpu_opcode_OR_rA_rD,   cpu_opcode_OR_rA_rE,  cpu_opcode_OR_rA_rH,    cpu_opcode_OR_rA_rL,  cpu_opcode_OR_rA_iHL,  cpu_opcode_OR_rA_rA,  cpu_opcode_CP_rA_rB,  cpu_opcode_CP_rA_rC,  cpu_opcode_CP_rA_rD,   cpu_opcode_CP_rA_rE,  cpu_opcode_CP_rA_rH,   cpu_opcode_CP_rA_rL,  cpu_opcode_CP_rA_iHL,  cpu_opcode_CP_rA_rA,
 /* 0xC_ */ cpu_opcode_RET_NZ,    cpu_opcode_POP_rBC,    cpu_opcode_JP_NZ_u16,  cpu_opcode_JP_u16,    cpu_opcode_CALL_NZ_u16, cpu_opcode_PUSH_rBC,  cpu_opcode_ADD_rA_u8,  cpu_opcode_undefined, cpu_opcode_RET_Z,     cpu_opcode_RET,       cpu_opcode_JP_Z_u16,   cpu_opcode_CB,        cpu_opcode_CALL_Z_u16, cpu_opcode_CALL_u16,  cpu_opcode_ADC_rA_u8,  cpu_opcode_undefined,
 /* 0xD_ */ cpu_opcode_RET_NC,    cpu_opcode_POP_rDE,    cpu_opcode_JP_NC_u16,  cpu_opcode_undefined, cpu_opcode_CALL_NC_u16, cpu_opcode_PUSH_rDE,  cpu_opcode_SUB_rA_u8,  cpu_opcode_undefined, cpu_opcode_RET_C,     cpu_opcode_undefined, cpu_opcode_JP_C_u16,   cpu_opcode_undefined, cpu_opcode_CALL_C_u16, cpu_opcode_undefined, cpu_opcode_undefined,  cpu_opcode_undefined,
-/* 0xE_ */ cpu_opcode_LDH_u8_rA, cpu_opcode_POP_rHL,    cpu_opcode_LDH_rC_rA,  cpu_opcode_undefined, cpu_opcode_undefined,   cpu_opcode_PUSH_rHL,  cpu_opcode_AND_rA_u8,  cpu_opcode_undefined, cpu_opcode_undefined, cpu_opcode_undefined, cpu_opcode_LD_i16_rA,  cpu_opcode_undefined, cpu_opcode_undefined,  cpu_opcode_undefined, cpu_opcode_XOR_rA_u8,  cpu_opcode_undefined,
+/* 0xE_ */ cpu_opcode_LDH_u8_rA, cpu_opcode_POP_rHL,    cpu_opcode_LDH_rC_rA,  cpu_opcode_undefined, cpu_opcode_undefined,   cpu_opcode_PUSH_rHL,  cpu_opcode_AND_rA_u8,  cpu_opcode_undefined, cpu_opcode_undefined, cpu_opcode_JP_rHL,    cpu_opcode_LD_i16_rA,  cpu_opcode_undefined, cpu_opcode_undefined,  cpu_opcode_undefined, cpu_opcode_XOR_rA_u8,  cpu_opcode_undefined,
 /* 0xF_ */ cpu_opcode_LDH_rA_u8, cpu_opcode_POP_rAF,    cpu_opcode_LDH_rA_rC,  cpu_opcode_DI,        cpu_opcode_undefined,   cpu_opcode_PUSH_rAF,  cpu_opcode_OR_rA_u8,   cpu_opcode_undefined, cpu_opcode_undefined, cpu_opcode_undefined, cpu_opcode_LD_rA_i16,  cpu_opcode_EI,        cpu_opcode_undefined,  cpu_opcode_undefined, cpu_opcode_CP_rA_u8,   cpu_opcode_undefined
 };
 
@@ -88,7 +88,7 @@ int cpu_execute(void) {
 
     instr();
 
-    if (m_reg.PC == 0xC00A) {
+    if (m_reg.PC == 0xC0C6) {
         log_warn(
             "\n"
             "=== Cartridge Entry Point Hit ===\n"
@@ -360,7 +360,7 @@ static void cpu_opcode_JP_C_u16(void) {
     word jump_address = cpu_read_u16();
     if (registers_get_flag_c(&m_reg) == true) { cpu_generic_JP_i16(jump_address); }
 }
-static void cpu_opcode_JP_rHL(void);
+static void cpu_opcode_JP_rHL(void) { cpu_generic_JP_i16(m_reg.HL); }
 static void cpu_opcode_CALL_u16(void) { cpu_generic_CALL_cond_i16(true); }
 static void cpu_opcode_CALL_NZ_u16(void) {
     cpu_generic_CALL_cond_i16(registers_get_flag_z(&m_reg) == false);
