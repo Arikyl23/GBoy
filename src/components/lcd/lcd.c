@@ -8,6 +8,9 @@
 #include <log.h>
 #include <string.h>
 
+#include "components/memory/hw_registers.h"
+#include "components/memory/mmu.h"
+#include "components/ppu/ppu_mode.h"
 #include "gboy.h"
 
 LOG_MODULE_SETUP("LCD", CONFIG_LCD_MODULE_LOG_LEVEL);
@@ -38,8 +41,8 @@ static struct {
     SDL_AtomicU32     ready_index;
     /** @brief Index to the write frame buffer. This is the buffer actively being written to. */
     uint32_t          write_index;
-    /** @brief Index to the draw frame buffer. This is the buffer actively being drawn to. */
-    uint32_t          draw_index;
+    /** @brief Index to the render frame buffer. This is the buffer actively being rendered. */
+    uint32_t          render_index;
 } m_ctx = {
     .init = false,
 };
@@ -61,15 +64,15 @@ bool lcd_init(void) {
 
     memset(m_ctx.frame_buffers, 0, sizeof(m_ctx.frame_buffers));
     SDL_SetAtomicU32(&m_ctx.ready_index, 0);
-    m_ctx.write_index = 1;
-    m_ctx.draw_index  = 2;
+    m_ctx.write_index  = 1;
+    m_ctx.render_index = 2;
 
     m_ctx.init = true;
     log_info("LCD Initialized");
     return true;
 }
 
-lcd_frame_t* lcd_request_draw_buffer(void) {
+lcd_frame_t* lcd_request_complete_frame(void) {
     if (gboy_get_clock_speed() > LCD_DEBUG_CLOCK_SPEED) {
         // Normal Mode:
         //  Frame Buffering
@@ -90,10 +93,10 @@ lcd_frame_t* lcd_request_draw_buffer(void) {
         //!  This has been considered acceptable behaviour as it is incredibly narrow and has
         //!  virtually no percevable effect.
         if (SDL_GetAtomicU32(&m_ctx.ready_stale) == false) {
-            m_ctx.draw_index = SDL_SetAtomicU32(&m_ctx.ready_index, m_ctx.draw_index);
+            m_ctx.render_index = SDL_SetAtomicU32(&m_ctx.ready_index, m_ctx.render_index);
             SDL_SetAtomicU32(&m_ctx.ready_stale, true);
         }
-        return &m_ctx.frame_buffers[m_ctx.draw_index];
+        return &m_ctx.frame_buffers[m_ctx.render_index];
     } else {
         // Debug Mode:
         //  Direct Frame Streaming
@@ -102,12 +105,12 @@ lcd_frame_t* lcd_request_draw_buffer(void) {
         //  3. Unlock Mutex
         SDL_LockMutex(m_ctx.data_mutex);
         memcpy(
-            m_ctx.frame_buffers[m_ctx.draw_index],
+            m_ctx.frame_buffers[m_ctx.render_index],
             m_ctx.frame_buffers[m_ctx.write_index],
             sizeof(lcd_frame_t)
         );
         SDL_UnlockMutex(m_ctx.data_mutex);
-        return &m_ctx.frame_buffers[m_ctx.draw_index];
+        return &m_ctx.frame_buffers[m_ctx.render_index];
     }
 }
 
@@ -139,4 +142,18 @@ void lcd_frame_complete(void) {
         // Debug Mode:
         //  Do nothing
     }
+}
+
+void lcd_disable(void) {
+    SDL_LockMutex(m_ctx.data_mutex);
+    // Check for hardware damage bug
+    if ((mmu_read(BUS_EXTERN, REG_STAT) & REG_STAT_MODE_MASK) != PPU_MODE_VBLANK) {
+        log_error("LCD was disabled while PPU was outside VBLANK. This will cause damage on real "
+                  "hardware and should be treated as a critical bug");
+    }
+
+    lcd_frame_t* write_frame = &m_ctx.frame_buffers[m_ctx.write_index];
+    memset(write_frame, 0xFF, sizeof(lcd_frame_t));
+    lcd_frame_complete();
+    SDL_UnlockMutex(m_ctx.data_mutex);
 }

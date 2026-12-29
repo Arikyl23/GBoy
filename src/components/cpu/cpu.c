@@ -68,6 +68,8 @@ static const CPU_INSTR m_cb_opcode_table[0x100] = {
 };
 // clang-format on
 
+#include "components/memory/hw_registers.h"
+
 int cpu_execute(void) {
     // Get Opcode
     // Fetch function pointer
@@ -77,7 +79,7 @@ int cpu_execute(void) {
     CPU_INSTR instr  = m_opcode_table[opcode];
     instr();
 
-    if (m_reg.PC == 0x0100) {
+    if (m_reg.PC == 0xC362 && mmu_read(BUS_EXTERN, REG_LY) == 0x89) {
         log_warn(
             "\n"
             "=== Cartridge Entry Point Hit ===\n"

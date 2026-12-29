@@ -20,9 +20,9 @@
 
 LOG_MODULE_SETUP("PPU", CONFIG_PPU_MODULE_LOG_LEVEL);
 
-#define PPU_SCANLINE_END_DOT      456
+#define PPU_SCANLINE_LAST_DOT     455
 #define PPU_VBLANK_START_SCANLINE 144
-#define PPU_FRAME_END_SCANLINE    153
+#define PPU_FRAME_LAST_SCANLINE   153
 
 /** @brief Packed format for PPU Pixels. */
 struct ppu_pixel {
@@ -167,7 +167,6 @@ int ppu_execute(void) {
         m_ctx.status = -1;
         break;
     }
-    m_ctx.dot_count++;
 
     write_registers();
 
@@ -239,7 +238,8 @@ static void write_registers(void) {
 static void hblank(void) {
     // Nothing to do in hblank
     // Wait for Scanline end
-    if (m_ctx.dot_count >= PPU_SCANLINE_END_DOT) {
+    m_ctx.dot_count++;
+    if (m_ctx.dot_count > PPU_SCANLINE_LAST_DOT) {
         m_ctx.registers.ly++;
         if (m_ctx.draw.win_active == true) { m_ctx.vblank.win_line_counter++; }
 
@@ -255,11 +255,11 @@ static void vblank(void) {
     // Nothing todo in vblank
     // Just increment dot_count and check for scanline end
     m_ctx.dot_count++;
-    if (m_ctx.dot_count >= PPU_SCANLINE_END_DOT) {
+    if (m_ctx.dot_count > PPU_SCANLINE_LAST_DOT) {
         m_ctx.dot_count = 0;
         m_ctx.registers.ly++;
 
-        if (m_ctx.registers.ly > PPU_FRAME_END_SCANLINE) {
+        if (m_ctx.registers.ly > PPU_FRAME_LAST_SCANLINE) {
             m_ctx.registers.ly = 0x00;
             // Signal complete frame
             lcd_frame_complete();
@@ -318,6 +318,8 @@ static void oam(void) {
         }
         m_ctx.oam.object_index++;
     }
+
+    m_ctx.dot_count++;
 
     // OAM can only hold up to 40 objects
     // OAM Mode ends after all 40 objects have been scanned
@@ -459,6 +461,8 @@ static void draw(void) {
 
     // Always perform BKG Rendering if nothing forces a stop at this point
     bkg_rendering();
+
+    m_ctx.dot_count++;
 
     if (m_ctx.draw.lx >= LCD_WIDTH) { switch_mode(PPU_MODE_HBLANK); }
 }

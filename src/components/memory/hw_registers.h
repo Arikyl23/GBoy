@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include "DEFINES.h"
+
 // clang-format off
 //*Sourced from: https://gbdev.io/pandocs/Hardware_Reg_List.html
 // Address     | Name      | Description                                                       | Readable / Writable | Models

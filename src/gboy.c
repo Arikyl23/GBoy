@@ -417,7 +417,7 @@ static void t_cycle(void) {
 }
 
 static void window_update(void) {
-    lcd_frame_t* next_frame = lcd_request_draw_buffer();
+    lcd_frame_t* next_frame = lcd_request_complete_frame();
 
     // Only draw a new frame if the next frame is not a stale frame
     if (m_ctx.current_frame != next_frame || gboy_get_clock_speed() < 100000) {

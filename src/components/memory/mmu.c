@@ -9,6 +9,7 @@
 #include <stddef.h>
 
 #include "DEFINES.h"
+#include "components/lcd/lcd.h"
 #include "components/memory/bootROM.h"
 #include "components/memory/hw_registers.h"
 #include "components/memory/memory_map.h"
@@ -408,7 +409,17 @@ static byte mmu_io_read(const enum bus source, const word addr) {
     return value;
 }
 static void mmu_io_write(const enum bus source, const word addr, const byte value) {
-    byte old_value                                 = m_io_registers[addr - ADDR_IO_REGISTERS_START];
+    byte old_value = m_io_registers[addr - ADDR_IO_REGISTERS_START];
+
+    // Are we writting to the LCDC register while the PPU is enabled?
+    if (addr == REG_LCDC && (old_value & REG_LCDC_PPU_ENABLE_MASK) == REG_LCDC_PPU_ENABLE_MASK) {
+        // Are we attempting to disable the PPU?
+        if ((value & REG_LCDC_PPU_ENABLE_MASK) == 0) {
+            // Trigger hardware specific behaviour when disabling the LCD
+            lcd_disable();
+        }
+    }
+
     m_io_registers[addr - ADDR_IO_REGISTERS_START] = value;
     log_debug(
         "Hardware Register Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tRegister Name: %s\n\tValue "

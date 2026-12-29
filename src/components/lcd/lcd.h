@@ -17,6 +17,13 @@
 typedef pixel_t lcd_frame_t[LCD_SIZE];
 
 bool         lcd_init(void);
-lcd_frame_t* lcd_request_draw_buffer(void);
+lcd_frame_t* lcd_request_complete_frame(void);
 void         lcd_write_pixel(const pixel_t* pixel, const size_t x, const size_t y);
 void         lcd_frame_complete(void);
+
+/**
+ * @brief Handles hardware specific logic for disabling the LCD.
+ * @warning If this is called outside of VBlank, it represents a critical bug that on real hardware
+ * would cause damage.
+ */
+void lcd_disable(void);
