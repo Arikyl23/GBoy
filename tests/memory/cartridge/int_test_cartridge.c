@@ -10,10 +10,10 @@
 #include <string.h>
 
 #include "DEFINES.h"
+#include "components/memory/cartridge/cartridge.h"
+#include "components/memory/cartridge/structs/cartridge.h"
+#include "components/memory/memory_map.h"
 #include "configuration.h"
-#include "memory/cartridge/cartridge.h"
-#include "memory/cartridge/structs/cartridge.h"
-#include "memory/memory_map.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("INT TEST CARTRIDGE");
@@ -98,7 +98,8 @@ static bool test_instantiate_header(void) {
 
     // Logo
     ASSERT_OK(
-        memcmp(cart->header.logo, m_data_logo, sizeof(m_data_logo)), "Nintendo logo mismatch:"
+        memcmp(cart->header.logo, m_data_logo, sizeof(m_data_logo)),
+        "Nintendo logo mismatch:"
     );
 
     // Title

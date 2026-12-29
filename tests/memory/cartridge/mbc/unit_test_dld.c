@@ -5,9 +5,9 @@
 #include <stdlib.h>
 
 #include "DEFINES.h"
-#include "memory/cartridge/mbc/dld.h"
-#include "memory/cartridge/mbc/structs/dld_context.h"
-#include "memory/memory_map.h"
+#include "components/memory/cartridge/mbc/dld.h"
+#include "components/memory/cartridge/mbc/structs/dld_context.h"
+#include "components/memory/memory_map.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("UNIT TEST DLD");

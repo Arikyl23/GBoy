@@ -5,11 +5,11 @@
 #include <stdlib.h>
 
 #include "DEFINES.h"
-#include "memory/cartridge/mbc/mbc1.h"
-#include "memory/cartridge/mbc/structs/mbc1_context.h"
-#include "memory/cartridge/ram_size.h"
-#include "memory/cartridge/rom_size.h"
-#include "memory/memory_map.h"
+#include "components/memory/cartridge/mbc/mbc1.h"
+#include "components/memory/cartridge/mbc/structs/mbc1_context.h"
+#include "components/memory/cartridge/ram_size.h"
+#include "components/memory/cartridge/rom_size.h"
+#include "components/memory/memory_map.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("UNIT TEST MBC1");
@@ -135,19 +135,22 @@ static bool test_instantiate_invalid(void) {
     // Too much RAM for standard
     fixture_ctx = mbc1_instantiate(32, 8);
     ASSERT_NULL(
-        fixture_ctx, "instantiated MBC1 context with more RAM than supported. Should have failed "
+        fixture_ctx,
+        "instantiated MBC1 context with more RAM than supported. Should have failed "
     );
 
     // Too much RAM for alternative
     fixture_ctx = mbc1_instantiate(128, 2);
     ASSERT_NULL(
-        fixture_ctx, "instantiated MBC1 context with more RAM than supported. Should have failed "
+        fixture_ctx,
+        "instantiated MBC1 context with more RAM than supported. Should have failed "
     );
 
     // Too much ROM
     fixture_ctx = mbc1_instantiate(256, 1);
     ASSERT_NULL(
-        fixture_ctx, "instantiated MBC1 context with more ROM than supported. Should have failed "
+        fixture_ctx,
+        "instantiated MBC1 context with more ROM than supported. Should have failed "
     );
 
     return true;
@@ -392,9 +395,8 @@ static bool test_banking(void) {
 }
 
 static bool test_banking_rom(void) {
-    enum rom_size rom_sizes[] = {
-        ROM_32_KiB, ROM_64_KiB, ROM_128_KiB, ROM_256_KiB, ROM_512_KiB, ROM_1_MiB, ROM_2_MiB
-    };
+    enum rom_size rom_sizes[] =
+        {ROM_32_KiB, ROM_64_KiB, ROM_128_KiB, ROM_256_KiB, ROM_512_KiB, ROM_1_MiB, ROM_2_MiB};
 
     const int elements = sizeof(rom_sizes) / sizeof(rom_sizes[0]);
     for (int i = 0; i < elements; i++) {
@@ -451,11 +453,15 @@ static bool fuzz_rom(const enum rom_size r_size) {
         // Select Bank
         fixture_iface->write(fixture_ctx, addr_reg_rom_bank_num, bank & 0x1F);
         ASSERT_EQ(
-            fixture_ctx->rom_bank_number, (byte)(bank & 0x1F), "Failed to set ROM banking number"
+            fixture_ctx->rom_bank_number,
+            (byte)(bank & 0x1F),
+            "Failed to set ROM banking number"
         );
         fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, (bank >> 5) & 0x03);
         ASSERT_EQ(
-            fixture_ctx->ram_bank_number, (bank >> 5) & 0x03, "Failed to set RAM banking number"
+            fixture_ctx->ram_bank_number,
+            (bank >> 5) & 0x03,
+            "Failed to set RAM banking number"
         );
 
         // Get expected values
@@ -558,7 +564,9 @@ static bool fuzz_ram(const enum ram_size r_size) {
         // Select Bank
         fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, bank & 0x03);
         ASSERT_EQ(
-            fixture_ctx->ram_bank_number, (byte)(bank & 0x03), "Failed to set RAM banking number"
+            fixture_ctx->ram_bank_number,
+            (byte)(bank & 0x03),
+            "Failed to set RAM banking number"
         );
 
         // Get expected values
@@ -584,7 +592,9 @@ static bool fuzz_ram(const enum ram_size r_size) {
         // Select Bank
         fixture_iface->write(fixture_ctx, addr_reg_ram_bank_num, bank & 0x03);
         ASSERT_EQ(
-            fixture_ctx->ram_bank_number, (byte)(bank & 0x03), "Failed to set RAM banking number"
+            fixture_ctx->ram_bank_number,
+            (byte)(bank & 0x03),
+            "Failed to set RAM banking number"
         );
 
         // Get expected values

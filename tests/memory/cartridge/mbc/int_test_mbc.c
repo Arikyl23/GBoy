@@ -5,13 +5,13 @@
  */
 #include <stdbool.h>
 
-#include "memory/cartridge/mbc/dld.h"
-#include "memory/cartridge/mbc/mbc.h"
-#include "memory/cartridge/mbc/mbc1.h"
-#include "memory/cartridge/mbc/structs/dld_context.h"
-#include "memory/cartridge/mbc/structs/mbc.h"
-#include "memory/cartridge/mbc/structs/mbc1_context.h"
-#include "memory/memory_map.h"
+#include "components/memory/cartridge/mbc/dld.h"
+#include "components/memory/cartridge/mbc/mbc.h"
+#include "components/memory/cartridge/mbc/mbc1.h"
+#include "components/memory/cartridge/mbc/structs/dld_context.h"
+#include "components/memory/cartridge/mbc/structs/mbc.h"
+#include "components/memory/cartridge/mbc/structs/mbc1_context.h"
+#include "components/memory/memory_map.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("INT TEST MBC");
@@ -398,7 +398,8 @@ static bool test_mbc1_read_write(void) {
     // Test RAM: Verify Read-Write functionality
     const word addr_ram            = ADDR_CART_RAM_START;
     const word addr_ram_internal[] = {
-        addr_ram - ADDR_CART_RAM_START, addr_ram - ADDR_CART_RAM_START + CART_RAM_BANK_SIZE
+        addr_ram - ADDR_CART_RAM_START,
+        addr_ram - ADDR_CART_RAM_START + CART_RAM_BANK_SIZE
     };
     for (int i = 0; i < 2; i++) {
         mbc1_ctx->ram[addr_ram_internal[i]] = seed_values[i];
@@ -478,10 +479,14 @@ static bool test_iface_eq(
     ASSERT_EQ(returned_iface->rom, expected_iface->rom, "rom Function Pointer not set correctly");
     ASSERT_EQ(returned_iface->ram, expected_iface->ram, "ram Function Pointer not set correctly");
     ASSERT_EQ(
-        returned_iface->read, expected_iface->read, "read Function Pointer not set correctly"
+        returned_iface->read,
+        expected_iface->read,
+        "read Function Pointer not set correctly"
     );
     ASSERT_EQ(
-        returned_iface->write, expected_iface->write, "write Function Pointer not set correctly"
+        returned_iface->write,
+        expected_iface->write,
+        "write Function Pointer not set correctly"
     );
     ASSERT_EQ(
         returned_iface->destroy,

@@ -9,15 +9,15 @@
 
 #include "DEFINES.h"
 #include "assets.h"
-#include "cpu/cpu.h"
-#include "debugger.h"
-#include "debugger_internal.h"
+#include "components/cpu/cpu.h"
+#include "components/lcd/lcd.h"
+#include "components/memory/mmu.h"
+#include "components/ppu/ppu.h"
+#include "debugger/debugger.h"
+#include "debugger/debugger_internal.h"
 #include "display/renderer.h"
 #include "display/texture.h"
 #include "display/window.h"
-#include "lcd.h"
-#include "memory/mmu.h"
-#include "ppu/ppu.h"
 #include "utility/macros.h"
 
 LOG_MODULE_SETUP("GBoy", CONFIG_GBOY_MODULE_LOG_LEVEL);
