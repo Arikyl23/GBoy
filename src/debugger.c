@@ -521,9 +521,9 @@ static void debugger_update(void) {
         //  - N [19]
         //  - H [20]
         //  - C [21]
-        // 21 total slots in use
+        // 22 total slots in use
 
-        const size_t cpu_slots_in_use = 21;
+        const size_t cpu_slots_in_use = 22;
 
         textbox_fmts[0] =
             "PC: 0x%1$.4X -> 0x%2$.2X | 0x%3$.2X  0x%4$.2X\nSP: 0x%5$.4X -> 0x%6$.2X | 0x%7$.2X  "
@@ -748,9 +748,9 @@ static void debugger_update(void) {
         //  - WY   [8]
         // - Palette Section [9-?]:
         //  - ? [9]
-        // 9-? total slots in use
+        // 10-? total slots in use
 
-        const size_t ppu_slots_in_use = 9;
+        const size_t ppu_slots_in_use = 10;
 
         textbox_fmts[0] = "LCD|WTM|WIN|TDA|BTM|OBJ|OBE|PRI\n"
                           "[%c]|[%c]|[%c]|[%c]|[%c]|[%c]|[%c]|[%c]";

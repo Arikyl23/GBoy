@@ -21,7 +21,7 @@ void registers_set_flags(
     const bool        h,
     const bool        c
 ) {
-    reg->F = (((byte)z) << 7) + (((byte)n) << 6) + (((byte)h) << 5) + (((int)c) << 4);
+    reg->F = (((byte)z) << 7) + (((byte)n) << 6) + (((byte)h) << 5) + (((byte)c) << 4);
 }
 
 static inline bool generic_get_bit(struct registers* reg, const byte bitmask) {

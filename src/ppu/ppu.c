@@ -18,7 +18,7 @@
 #include "ppu/ppu_mode.h"
 #include "utility/fifo.h"
 
-LOG_MODULE_SETUP("PPU", DEFAULT_LOG_LEVEL);
+LOG_MODULE_SETUP("PPU", CONFIG_PPU_MODULE_LOG_LEVEL);
 
 #define PPU_SCANLINE_END_DOT      456
 #define PPU_VBLANK_START_SCANLINE 144
