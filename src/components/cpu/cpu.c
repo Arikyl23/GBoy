@@ -71,15 +71,24 @@ static const CPU_INSTR m_cb_opcode_table[0x100] = {
 #include "components/memory/hw_registers.h"
 
 int cpu_execute(void) {
+    word pc = m_reg.PC;
+
     // Get Opcode
     // Fetch function pointer
     // Exec function
     // Return status (functions can change it)
     byte      opcode = cpu_read_u8();
     CPU_INSTR instr  = m_opcode_table[opcode];
+
+    if (opcode != 0xCB) {
+        log_debug("CPU Cycle 0x%.4X | Opcode 0x%.2X", pc, opcode);
+    } else {
+        log_debug("CPU Cycle 0x%.4X | Opcode 0xCB%.2X", pc, mmu_read(BUS_CPU, pc + 1));
+    }
+
     instr();
 
-    if (m_reg.PC == 0xC362 && mmu_read(BUS_EXTERN, REG_LY) == 0x89) {
+    if (m_reg.PC == 0xC363) {
         log_warn(
             "\n"
             "=== Cartridge Entry Point Hit ===\n"
