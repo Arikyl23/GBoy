@@ -11,6 +11,7 @@
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h> // Added for exit() and abort() inside of log_fatal()
 #include <time.h>
 
 #define LOG_VERSION "0.1.0"
@@ -88,10 +89,17 @@ enum {
             log_log(LOG_ERROR, __REL_FILE__, GET_MODULE_NAME, __LINE__, __VA_ARGS__);              \
     } while (0)
 
-#define log_fatal(...)                                                                             \
+#define log_fatal(code, clean_exit, ...)                                                           \
     do {                                                                                           \
-        if (LOG_FATAL >= GET_MODULE_LEVEL)                                                         \
+        if (LOG_FATAL >= GET_MODULE_LEVEL) {                                                       \
             log_log(LOG_FATAL, __REL_FILE__, GET_MODULE_NAME, __LINE__, __VA_ARGS__);              \
+            /* Added program termination handling to fatal logs. This requires some additional */  \
+            /* parameters to the macro */                                                          \
+            if (clean_exit == true)                                                                \
+                exit(code);                                                                        \
+            else                                                                                   \
+                abort();                                                                           \
+        }                                                                                          \
     } while (0)
 
 // =================

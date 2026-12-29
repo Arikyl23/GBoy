@@ -9,10 +9,10 @@
 #include <stddef.h>
 
 #include "DEFINES.h"
-#include "components/lcd/lcd.h"
 #include "components/memory/bootROM.h"
 #include "components/memory/hw_registers.h"
 #include "components/memory/memory_map.h"
+#include "components/ppu/ppu.h"
 
 LOG_MODULE_SETUP("MMU", CONFIG_MMU_MODULE_LOG_LEVEL);
 
@@ -411,14 +411,8 @@ static byte mmu_io_read(const enum bus source, const word addr) {
 static void mmu_io_write(const enum bus source, const word addr, const byte value) {
     byte old_value = m_io_registers[addr - ADDR_IO_REGISTERS_START];
 
-    // Are we writting to the LCDC register while the PPU is enabled?
-    if (addr == REG_LCDC && (old_value & REG_LCDC_PPU_ENABLE_MASK) == REG_LCDC_PPU_ENABLE_MASK) {
-        // Are we attempting to disable the PPU?
-        if ((value & REG_LCDC_PPU_ENABLE_MASK) == 0) {
-            // Trigger hardware specific behaviour when disabling the LCD
-            lcd_disable();
-        }
-    }
+    // Are we writting to the LCDC register? Trigger PPU side effects.
+    if (addr == REG_LCDC) ppu_lcdc_write(old_value, value);
 
     m_io_registers[addr - ADDR_IO_REGISTERS_START] = value;
     log_debug(

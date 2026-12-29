@@ -145,13 +145,12 @@ void lcd_frame_complete(void) {
 }
 
 void lcd_disable(void) {
+    // Blank out frame and present it ensuring the render thread displays the blank thread
+    // This should hold until the next frame the PPU pushes out
+    // Since this usually is only called when the PPU is also being disabled, this should have the
+    // effect of ensuring the screen is blank until the PPU is reenabled again and it completes its
+    // first frame.
     SDL_LockMutex(m_ctx.data_mutex);
-    // Check for hardware damage bug
-    if ((mmu_read(BUS_EXTERN, REG_STAT) & REG_STAT_MODE_MASK) != PPU_MODE_VBLANK) {
-        log_error("LCD was disabled while PPU was outside VBLANK. This will cause damage on real "
-                  "hardware and should be treated as a critical bug");
-    }
-
     lcd_frame_t* write_frame = &m_ctx.frame_buffers[m_ctx.write_index];
     memset(write_frame, 0xFF, sizeof(lcd_frame_t));
     lcd_frame_complete();

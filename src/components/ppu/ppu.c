@@ -7,7 +7,6 @@
 #include <log.h>
 #include <string.h>
 
-#include "DEFINES.h"
 #include "components/lcd/lcd.h"
 #include "components/memory/hw_registers.h"
 #include "components/memory/memory_map.h"
@@ -171,6 +170,42 @@ int ppu_execute(void) {
     write_registers();
 
     return m_ctx.status;
+}
+
+int ppu_lcdc_write(byte old_value, byte new_value) {
+    byte reg;
+
+    // Check if the PPU/LCD were enabled previous and have now been disabled
+    if ((old_value & REG_LCDC_PPU_ENABLE_MASK) == REG_LCDC_PPU_ENABLE_MASK &&
+        (new_value & REG_LCDC_PPU_ENABLE_MASK) == 0) {
+        reg = mmu_read(BUS_PPU, REG_STAT);
+
+        // Check for critical hardware bug
+        // Disabling PPU/LCD outside of VBLANK can physically damage actual hardware and should be
+        // treated as a fatal crash.
+        // We still exit cleanly (true flag) since the program's internal state is not actually
+        // corrupted.
+        if ((reg & REG_STAT_MODE_MASK) != PPU_MODE_VBLANK) {
+            log_fatal(
+                -1, // TODO: Use Proper Exit Codes
+                true,
+                "Critical hardware bug encountered. ROM disabled the LCD/PPU outside of "
+                "VBLANK. This would cause damage to actual hardware."
+            );
+            //! fatal log terminates executation automatically
+        }
+
+        // Zero dot count, ppu mode, and LY (forces HBLANK on first line during startup)
+        m_ctx.dot_count  = 0;
+        reg             &= ~REG_STAT_MODE_MASK;
+        mmu_write(BUS_PPU, REG_STAT, reg);
+        mmu_write(BUS_PPU, REG_LY, 0);
+
+        // Disable the LCD
+        lcd_disable();
+    }
+
+    return 0;
 }
 
 int ppu_get_scanline_dot_count(void) { return m_ctx.dot_count; }

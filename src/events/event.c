@@ -57,12 +57,17 @@ void event_poll(void) {
                 log_error("No Application event handler defined. Ensure "
                           "event_register_application_event_handler() is called.");
                 if (sdl_evt.type == SDL_EVENT_QUIT) {
-                    log_fatal("Failed to handle QUIT event gracefully due to no event handler "
-                              "being set.");
-                    SDL_Quit();
-                    abort();
-                    return;
+                    log_fatal(
+                        -1, // TODO: Proper exit codes. Note, in this case it doesn't actually have
+                            // TODO: an effect since the false flag aborts instead of exits
+                        false,
+                        "Failed to handle QUIT event gracefully due to no event handler "
+                        "being set."
+                    );
+                    //! Fatal Log terminates program
                 }
+
+                return;
             }
 
             struct event evt = event_convert_sdl_evt(&sdl_evt);

@@ -88,7 +88,7 @@ int cpu_execute(void) {
 
     instr();
 
-    if (m_reg.PC == 0xC363) {
+    if (m_reg.PC == 0xC363 && (mmu_read(BUS_EXTERN, REG_LY) == 0x90)) {
         log_warn(
             "\n"
             "=== Cartridge Entry Point Hit ===\n"
