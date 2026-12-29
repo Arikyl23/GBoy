@@ -6,9 +6,9 @@
 #include <string.h>
 
 #include "DEFINES.h"
-#include "memory/hw_registers.h"
-#include "memory/memory_map.h"
-#include "memory/mmu.h"
+#include "components/memory/hw_registers.h"
+#include "components/memory/memory_map.h"
+#include "components/memory/mmu.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("UNIT TEST MMU");

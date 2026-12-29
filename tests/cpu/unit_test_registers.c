@@ -12,7 +12,7 @@
 #include <stdbool.h>
 
 #include "DEFINES.h"
-#include "cpu/registers.h"
+#include "components/cpu/registers.h"
 #include "testing.h"
 
 LOG_MODULE_SETUP_DEFAULT("UNIT TEST REGISTERS");
