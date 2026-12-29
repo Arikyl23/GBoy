@@ -24,9 +24,9 @@ add_definitions(-DPROJECT_SOURCE_DIR_SIZE=${SOURCE_PATH_SIZE})
 add_subdirectory(vendored/log.c-master)
 set(_saved_suppress_dev_warnings "$CACHE{CMAKE_SUPPRESS_DEVELOPER_WARNINGS}")
 set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS ON CACHE INTERNAL "" FORCE)
-add_subdirectory(vendored/SDL-release-3.4.0 EXCLUDE_FROM_ALL)
+add_subdirectory(vendored/SDL-release-3.4.22 EXCLUDE_FROM_ALL)
 set(SDLTTF_VENDORED ON)
-add_subdirectory(vendored/SDL_ttf-release-3.2.0 EXCLUDE_FROM_ALL)
+add_subdirectory(vendored/SDL_ttf-release-3.2.2 EXCLUDE_FROM_ALL)
 set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS "${_saved_suppress_dev_warnings}" CACHE INTERNAL "" FORCE)
 
 # ----- Construct GBoy Asset Library -----
