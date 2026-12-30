@@ -18,7 +18,7 @@
 
 LOG_MODULE_SETUP("Debugger", CONFIG_DEBUGGER_MODULE_LOG_LEVEL);
 
-#define FONT_FILEPATH "assets/fonts/JetBrainsMono-Regular.ttf"
+#define FONT_FILEPATH "fonts/JetBrainsMono-Regular.ttf"
 
 #define DEBUGGER_WIDTH             620
 #define DEBUGGER_HEIGHT            480

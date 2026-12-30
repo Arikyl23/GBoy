@@ -22,21 +22,29 @@ add_definitions(-DPROJECT_SOURCE_DIR_SIZE=${SOURCE_PATH_SIZE})
 
 # Add External Vendored Libraries (Require own compilation)
 add_subdirectory(vendored/log.c-master)
+# Temporarily suppress developer warnings during compilation of these.
+# We are not making development changes to these libraries.
 set(_saved_suppress_dev_warnings "$CACHE{CMAKE_SUPPRESS_DEVELOPER_WARNINGS}")
 set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS ON CACHE INTERNAL "" FORCE)
 add_subdirectory(vendored/SDL-release-3.4.22 EXCLUDE_FROM_ALL)
 set(SDLTTF_VENDORED ON)
 add_subdirectory(vendored/SDL_ttf-release-3.2.2 EXCLUDE_FROM_ALL)
+# Reset previous waring suppression settings
 set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS "${_saved_suppress_dev_warnings}" CACHE INTERNAL "" FORCE)
+
 
 # ----- Construct GBoy Asset Library -----
 include(CMakeRC.cmake)
+set(ASSET_FILES
+    ${CMAKE_SOURCE_DIR}/assets/fonts/JetBrainsMono-Regular.ttf
+)
 cmrc_add_resource_library(Assets
     NAMESPACE GBoy
     ALIAS GBoy::Assets
-
-    ${CMAKE_SOURCE_DIR}/assets/fonts/JetBrainsMono-Regular.ttf
+    WHENCE ${CMAKE_SOURCE_DIR}/assets
+    ${ASSET_FILES}
 )
+
 
 # ----- Construct GBoy Internal INTERFACE Library -----
 # This creates a virtual library that does not compile any source files
@@ -84,7 +92,9 @@ add_library(GBoy::Internal::Test ALIAS GBoy_Internal_Test)
 # (This is required else INTERFACE library go burr)
 target_link_libraries(GBoy_Internal_Test PRIVATE GBoy::Internal)
 # The Logging Library should persist past this target
-target_link_libraries(GBoy_Internal_Test PUBLIC Logging)
+target_link_libraries(GBoy_Internal_Test PUBLIC
+    Logging
+)
 # Addes a #define TESTING to this target and all further targets
 target_compile_definitions(GBoy_Internal_Test PUBLIC TESTING)
 # The /src and /test include directories should persist past this target
