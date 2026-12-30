@@ -99,7 +99,7 @@ int cpu_execute(void) {
         return -1;
     } */
 
-    /* if (m_reg.PC == 0xC48B) {
+    if (m_reg.PC == 0xC32C) {
         log_warn(
             "\n"
             "=== ROM Break Point Hit ===\n"
@@ -108,25 +108,22 @@ int cpu_execute(void) {
             m_reg.PC
         );
         return -1;
-    } */
-
-    word test_opcode = mmu_read(BUS_EXTERN, m_reg.PC);
-    if (test_opcode == 0xCB) { test_opcode = 0xCB00 | mmu_read(BUS_EXTERN, m_reg.PC + 1); }
-    if (test_opcode == 0xF1) {
-        byte hi = mmu_read(BUS_EXTERN, m_reg.PC);
-        byte lo = (hi == 0xCB) ? mmu_read(BUS_EXTERN, m_reg.PC + 1) : 0x00;
-        log_warn(
-            "\n"
-            "=== Opcode Break Point Hit ===\n"
-            "            OP: 0x%.2X%.X\n"
-            "          ADDR: 0x%.4X\n"
-            "=================================",
-            hi,
-            lo,
-            m_reg.PC
-        );
-        return -1;
     }
+
+    // word test_opcode = mmu_read(BUS_EXTERN, m_reg.PC);
+    // if (test_opcode == 0xCB) { test_opcode = 0xCB00 | mmu_read(BUS_EXTERN, m_reg.PC + 1); }
+    // if (test_opcode == 0xF1) {
+    //     log_warn(
+    //         "\n"
+    //         "=== Opcode Break Point Hit ===\n"
+    //         "            OP: 0x%.4X\n"
+    //         "          ADDR: 0x%.4X\n"
+    //         "=================================",
+    //         test_opcode,
+    //         m_reg.PC
+    //     );
+    //     return -1;
+    // }
 
     return m_status;
 }
@@ -153,7 +150,7 @@ static inline word cpu_pop_u16(void) {
     byte lo = cpu_pop_u8();
     byte hi = cpu_pop_u8();
 
-    return (((word)hi) << 8) + lo;
+    return (((word)hi) << 8) | (word)lo;
 }
 
 static void cpu_opcode_undefined(void) {
@@ -708,7 +705,7 @@ static void cpu_opcode_ADD_rA_u8(void) { cpu_generic_ADD_r8_u8(&m_reg.A, cpu_rea
 static void cpu_opcode_ADC_rA_u8(void) { cpu_generic_ADC_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_SUB_rA_u8(void) { cpu_generic_SUB_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_SBC_rA_u8(void);
-static void cpu_opcode_AND_rA_u8(void) { cpu_generic_XOR_r8_u8(&m_reg.A, cpu_read_u8()); }
+static void cpu_opcode_AND_rA_u8(void) { cpu_generic_AND_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_XOR_rA_u8(void) { cpu_generic_XOR_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_OR_rA_u8(void) { cpu_generic_OR_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_CP_rA_u8(void) { cpu_generic_CP_r8_u8(m_reg.A, cpu_read_u8()); }

@@ -211,8 +211,6 @@ void debugger_close(void) {
 }
 
 void debugger_update_slot_values(void) {
-    if (debugger_is_open() == false) { return; }
-
     SDL_LockRWLockForReading(m_ctx.mode_rw_lock);
     enum debug_mode mode = m_ctx.mode;
     SDL_UnlockRWLock(m_ctx.mode_rw_lock);
@@ -227,8 +225,8 @@ void debugger_update_slot_values(void) {
             mmu_read(BUS_EXTERN, reg.PC + 1),
             mmu_read(BUS_EXTERN, reg.PC + 2),
             mmu_read(BUS_EXTERN, reg.SP),
-            mmu_read(BUS_EXTERN, reg.SP - 1),
-            mmu_read(BUS_EXTERN, reg.SP - 2),
+            mmu_read(BUS_EXTERN, reg.SP + 1),
+            mmu_read(BUS_EXTERN, reg.SP + 2),
             mmu_read(BUS_EXTERN, reg.BC),
             mmu_read(BUS_EXTERN, reg.DE),
             mmu_read(BUS_EXTERN, reg.HL)

@@ -36,7 +36,6 @@ static struct {
     SDL_Thread*    emulation_thread;
     bool           emulation_thread_active;
     size_t         clock_speed;
-    size_t         pending_steps;
     SDL_Mutex*     emulation_mutex;
     SDL_Condition* emulation_step_condition;
 
@@ -282,9 +281,8 @@ bool gboy_step(void) {
     // - Blocked on the condition waiting for the signal to startup
     // - Exited the critical section and potentially waiting for next cycle (thread wait time should
     //   be instant since clock speed is 0).
-    //   If this is the case, thread may legitamately miss the step signal so the pending steps
-    //   variable accounts for this
-    m_ctx.pending_steps++;
+    //   If this is the case, thread may legitamately miss the step signal in which case the input
+    //   will need to be pushed again
     SDL_SignalCondition(m_ctx.emulation_step_condition);
     SDL_UnlockMutex(m_ctx.emulation_mutex);
 
@@ -344,10 +342,8 @@ static int emulation_loop(void* arg) {
             // Only pause when all pending steps are consumed
             // Wait until step signal is given (Unlocks mutex during wait and relocks upon
             // wakeup)
-            while (m_ctx.pending_steps == 0) {
-                SDL_WaitCondition(m_ctx.emulation_step_condition, m_ctx.emulation_mutex);
-            }
-            m_ctx.pending_steps--;
+            SDL_WaitCondition(m_ctx.emulation_step_condition, m_ctx.emulation_mutex);
+
             // Force target to be now instead of some point in the past
             target = SDL_GetPerformanceCounter();
         }
@@ -362,7 +358,7 @@ static int emulation_loop(void* arg) {
         // Execute the step (1M to 4T cycles)
         m_cycle();
         for (int i = 0; i < 4; i++) { t_cycle(); }
-        debugger_update_slot_values();
+        if (debugger_is_open() == true) { debugger_update_slot_values(); }
 
         // Check if clock speed has updated since last cached value
         // Update increment if so
