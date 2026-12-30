@@ -73,8 +73,17 @@
 // clang-format on
 
 #define REG_JOYP 0xFF00
-#define REG_SB   0xFF01
-#define REG_SC   0xFF02
+#define REG_SB   0xFF01 /** @brief (R/W) | Serial transfer data */
+
+/** @brief (R/W) | Serial transfer control */
+#define REG_SC                0xFF02
+/** @brief 0b10000000 | (R/W) | Transfer Enable */
+#define REG_SC_ENABLE_MASK    0x80
+/** @brief 0b00000010 | (R/W) | Clock Speed */
+#define REG_SC_CLK_SPEED_MASK 0x02
+/** @brief 0b00000001 | (R/W) | Clock Select */
+#define REG_SC_CLK_SEL_MASK   0x01
+
 #define REG_DIV  0xFF04
 #define REG_TIMA 0xFF05
 #define REG_TMA  0xFF06

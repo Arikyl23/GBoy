@@ -99,12 +99,30 @@ int cpu_execute(void) {
         return -1;
     } */
 
-    if (m_reg.PC == 0xC48B) {
+    /* if (m_reg.PC == 0xC48B) {
         log_warn(
             "\n"
             "=== ROM Break Point Hit ===\n"
             "          ADDR: 0x%.4X\n"
             "=================================",
+            m_reg.PC
+        );
+        return -1;
+    } */
+
+    word test_opcode = mmu_read(BUS_EXTERN, m_reg.PC);
+    if (test_opcode == 0xCB) { test_opcode = 0xCB00 | mmu_read(BUS_EXTERN, m_reg.PC + 1); }
+    if (test_opcode == 0xF1) {
+        byte hi = mmu_read(BUS_EXTERN, m_reg.PC);
+        byte lo = (hi == 0xCB) ? mmu_read(BUS_EXTERN, m_reg.PC + 1) : 0x00;
+        log_warn(
+            "\n"
+            "=== Opcode Break Point Hit ===\n"
+            "            OP: 0x%.2X%.X\n"
+            "          ADDR: 0x%.4X\n"
+            "=================================",
+            hi,
+            lo,
             m_reg.PC
         );
         return -1;
@@ -263,9 +281,8 @@ static inline void cpu_generic_OR_r8_u8(byte* dst, const byte src) {
     registers_set_flags(&m_reg, result.flags.z, false, false, false);
 }
 
-static inline void cpu_generic_CP_r8_u8(byte* dst, const byte src) {
-    struct alu_result result = alu_cp_8b(*dst, src);
-    *dst                     = result.result.byte;
+static inline void cpu_generic_CP_r8_u8(const byte trg, const byte src) {
+    struct alu_result result = alu_cp_8b(trg, src);
     registers_set_flags(&m_reg, result.flags.z, true, result.flags.h, result.flags.c);
 }
 
@@ -554,7 +571,7 @@ static void cpu_opcode_LD_rSP_rHL(void);
 static void cpu_opcode_POP_rBC(void) { cpu_generic_POP_r16(&m_reg.BC); }
 static void cpu_opcode_POP_rDE(void) { cpu_generic_POP_r16(&m_reg.DE); }
 static void cpu_opcode_POP_rHL(void) { cpu_generic_POP_r16(&m_reg.HL); }
-static void cpu_opcode_POP_rAF(void) { cpu_generic_POP_r16(&m_reg.AF); }
+static void cpu_opcode_POP_rAF(void) { registers_set_AF(&m_reg, cpu_pop_u16()); }
 static void cpu_opcode_PUSH_rBC(void) { cpu_generic_PUSH_r16(m_reg.BC); }
 static void cpu_opcode_PUSH_rDE(void) { cpu_generic_PUSH_r16(m_reg.DE); }
 static void cpu_opcode_PUSH_rHL(void) { cpu_generic_PUSH_r16(m_reg.HL); }
@@ -675,16 +692,16 @@ static void cpu_opcode_OR_rA_iHL(void) {
 static void cpu_opcode_OR_rA_rA(void) { cpu_generic_OR_r8_u8(&m_reg.A, m_reg.A); }
 
 // Compare Register (or indirect HL) with A
-static void cpu_opcode_CP_rA_rB(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.B); }
-static void cpu_opcode_CP_rA_rC(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.C); }
-static void cpu_opcode_CP_rA_rD(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.D); }
-static void cpu_opcode_CP_rA_rE(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.E); }
-static void cpu_opcode_CP_rA_rH(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.H); }
-static void cpu_opcode_CP_rA_rL(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.L); }
+static void cpu_opcode_CP_rA_rB(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.B); }
+static void cpu_opcode_CP_rA_rC(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.C); }
+static void cpu_opcode_CP_rA_rD(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.D); }
+static void cpu_opcode_CP_rA_rE(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.E); }
+static void cpu_opcode_CP_rA_rH(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.H); }
+static void cpu_opcode_CP_rA_rL(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.L); }
 static void cpu_opcode_CP_rA_iHL(void) {
-    cpu_generic_CP_r8_u8(&m_reg.A, mmu_read(BUS_CPU, m_reg.HL));
+    cpu_generic_CP_r8_u8(m_reg.A, mmu_read(BUS_CPU, m_reg.HL));
 }
-static void cpu_opcode_CP_rA_rA(void) { cpu_generic_CP_r8_u8(&m_reg.A, m_reg.A); }
+static void cpu_opcode_CP_rA_rA(void) { cpu_generic_CP_r8_u8(m_reg.A, m_reg.A); }
 
 // Immediate ALU operation with A
 static void cpu_opcode_ADD_rA_u8(void) { cpu_generic_ADD_r8_u8(&m_reg.A, cpu_read_u8()); }
@@ -694,7 +711,7 @@ static void cpu_opcode_SBC_rA_u8(void);
 static void cpu_opcode_AND_rA_u8(void) { cpu_generic_XOR_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_XOR_rA_u8(void) { cpu_generic_XOR_r8_u8(&m_reg.A, cpu_read_u8()); }
 static void cpu_opcode_OR_rA_u8(void) { cpu_generic_OR_r8_u8(&m_reg.A, cpu_read_u8()); }
-static void cpu_opcode_CP_rA_u8(void) { cpu_generic_CP_r8_u8(&m_reg.A, cpu_read_u8()); }
+static void cpu_opcode_CP_rA_u8(void) { cpu_generic_CP_r8_u8(m_reg.A, cpu_read_u8()); }
 
 // Misc
 static void cpu_opcode_DAA(void);

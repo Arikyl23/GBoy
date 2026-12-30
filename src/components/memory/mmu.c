@@ -445,6 +445,14 @@ static void mmu_io_write(const enum bus source, const word addr, const byte valu
     // Are we writting to the LCDC register? Trigger PPU side effects.
     if (addr == REG_LCDC) ppu_lcdc_write(old_value, value);
 
+    // Are we writting to SC? Trigger Serial side effects.
+    if (addr == REG_SC) {
+        byte outgoing_serial_mask = REG_SC_ENABLE_MASK | REG_SC_CLK_SEL_MASK;
+        if (value == outgoing_serial_mask) {
+            log_info("Outgoing Serial Byte: 0x%.2X", mmu_io_read(BUS_EXTERN, REG_SB));
+        }
+    }
+
     m_io_registers[addr - ADDR_IO_REGISTERS_START] = value;
     log_debug(
         "Hardware Register Write:\n\tSource: %s\n\tAddr: 0x%.4X\n\tRegister Name: %s\n\tValue "
