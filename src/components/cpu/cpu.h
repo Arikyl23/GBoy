@@ -17,3 +17,9 @@ int cpu_execute(void);
  * @returns A copy of the CPU registers.
  */
 struct registers cpu_snapshot_registers(void);
+
+// ========== Testing API ==========
+#ifdef TESTING
+void cpu_testing_set_registers(const struct registers* reg);
+#endif
+// ========== Testing API ==========

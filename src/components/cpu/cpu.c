@@ -1094,3 +1094,9 @@ static void cpu_opcode_SET_7_rA(void);
 // ----- 8-bit Bit Operations -----
 
 // ========== CB Prefix Opcodes ==========
+
+// ========== Testing API ==========
+#ifdef TESTING
+void cpu_testing_set_registers(const struct registers* reg) { m_reg = *reg; }
+#endif
+// ========== Testing API ==========
