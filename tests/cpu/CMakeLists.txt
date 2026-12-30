@@ -21,3 +21,19 @@ add_test(
     COMMAND ${exec_name}
 )
 set_tests_properties(${test_name} PROPERTIES LABELS "Unit")
+
+# Add CPU Integration Tests
+set(code_files int_test_cpu.c)
+set(exec_name int_test_cpu)
+set(test_name "[INT] CPU")
+add_executable(${exec_name} ${code_files})
+target_link_libraries(${exec_name} PRIVATE GBoy_Internal_Test)
+target_compile_definitions(${exec_name}
+PRIVATE
+    TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/vendored/SingleStepTests_sm83/v1/"
+)
+add_test(
+    NAME ${test_name}
+    COMMAND ${exec_name}
+)
+set_tests_properties(${test_name} PROPERTIES LABELS "Integration")

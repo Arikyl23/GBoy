@@ -1,5 +1,5 @@
 /**
- * @file test_alu.c
+ * @file unit_test_alu.c
  * @brief File containing tests to verify the functionality of the Arithmetic
  * Logic Unit (ALU) module.
  */
