@@ -1,14 +1,15 @@
 [submodule "vendored/SDL-release-3.4.0"]
 	path = vendored/SDL-release-3.4.22
 	url = https://github.com/libsdl-org/SDL.git
-[submodule "vendored/SDL_ttf-release-3.2.0"]
-	path = vendored/SDL_ttf-release-3.2.2/
-	url = https://github.com/libsdl-org/SDL_ttf.git
-	ignore = untracked
 [submodule "vendored/gb-test-roms"]
 	path = vendored/gb-test-roms
 	url = https://github.com/retrio/gb-test-roms.git
 [submodule "vendored/SDL_ttf-release-3.2.2"]
 	path = vendored/SDL_ttf-release-3.2.2
 	url = https://github.com/libsdl-org/SDL_ttf.git
-	branch = release-3.2.2
+[submodule "vendored/SingleStepTests_sm83"]
+	path = vendored/SingleStepTests_sm83
+	url = https://github.com/SingleStepTests/sm83.git
+[submodule "vendored/cJSON_1.7.19"]
+	path = vendored/cJSON_1.7.19
+	url = https://github.com/DaveGamble/cJSON.git
