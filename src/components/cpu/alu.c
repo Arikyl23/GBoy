@@ -274,20 +274,18 @@ struct alu_result alu_da(
     const bool c_flag
 ) {
     struct alu_result rtn = {0};
-    rtn.flags.c           = c_flag;
-    byte adjustment       = 0;
-    if (n_flag == true) {
-        adjustment      += ((h_flag == true) ? 0x06 : 0x00);
-        adjustment      += ((c_flag == true) ? 0x60 : 0x00);
-        rtn.result.byte  = bcd_value - adjustment;
-    } else {
-        adjustment      += ((h_flag == true || bcd_value & 0x0F > 0x09) ? 0x06 : 0x00);
-        adjustment      += ((c_flag == true || bcd_value & 0xFF > 0x99) ? 0x60 : 0x00);
-        rtn.result.byte  = bcd_value + adjustment;
-        rtn.flags.c      = ((((word)bcd_value + (word)adjustment) > 0x00FF) ? true : c_flag);
-    }
-    rtn.flags.z = (rtn.result.byte == 0);
-    rtn.flags.h = false;
+
+    byte adjustment = 0;
+
+    if (h_flag == true || (n_flag == false && (bcd_value & 0x0F) > 0x09)) { adjustment |= 0x06; }
+    rtn.flags.c = c_flag == true || (n_flag == false && bcd_value > 0x99);
+    if (rtn.flags.c) { adjustment |= 0x60; }
+
+    rtn.result.byte = (n_flag == true) ? bcd_value - adjustment : bcd_value + adjustment;
+    rtn.flags.z     = (rtn.result.byte == 0);
+    rtn.flags.n     = n_flag;
+    rtn.flags.h     = false;
+
     return rtn;
 }
 
