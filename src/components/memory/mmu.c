@@ -16,6 +16,11 @@
 
 LOG_MODULE_SETUP("MMU", CONFIG_MMU_MODULE_LOG_LEVEL);
 
+#ifdef TESTING
+static byte (*m_read_hook)(const enum bus source, const word addr)                    = NULL;
+static void (*m_write_hook)(const enum bus source, const word addr, const byte value) = NULL;
+#endif
+
 static byte (*m_cart_read)(struct cartridge* cart, const enum bus source, const word addr) =
     cartridge_read;
 void (*m_cart_write)(
@@ -70,6 +75,10 @@ static void mmu_invalid_write(const enum bus source, const word addr);
 
 // ========== API Defs ==========
 byte mmu_read(const enum bus source, const word addr) {
+#ifdef TESTING
+    if (m_read_hook != NULL) { return m_read_hook(source, addr); }
+#endif
+
     if (addr <= ADDR_CART_ROM_END) {
         return mmu_rom_read(source, addr);
     } else if (addr <= ADDR_VRAM_END) {
@@ -96,6 +105,13 @@ byte mmu_read(const enum bus source, const word addr) {
     return mmu_invalid_read(source, addr);
 }
 void mmu_write(const enum bus source, const word addr, const byte value) {
+#ifdef TESTING
+    if (m_write_hook != NULL) {
+        m_write_hook(source, addr, value);
+        return;
+    }
+#endif
+
     if (addr <= ADDR_CART_ROM_END) {
         mmu_rom_write(source, addr, value);
         return;
@@ -536,6 +552,14 @@ static void mmu_invalid_write(const enum bus source, const word addr) {
 
 // ========== Testing API Defs ==========
 #ifdef TESTING
+void mmu_testing_set_io_hooks(
+    byte (*read)(const enum bus source, const word addr),
+    void (*write)(const enum bus source, const word addr, const byte value)
+) {
+    m_read_hook  = read;
+    m_write_hook = write;
+}
+
 void mmu_testing_set_cartridge_hooks(
     byte (*cart_read)(struct cartridge* cart, const enum bus source, const word addr),
     void (*cart_write)(

@@ -55,4 +55,9 @@
         if (lhs == rhs) { ASSERT(__VA_ARGS__); }                                                   \
     } while (0)
 
+#define ASSERT_OBJ_EQ(lhs, rhs, ...)                                                               \
+    do {                                                                                           \
+        size_t cmpsize = (sizeof(lhs) > sizeof(rhs)) ? sizeof(rhs) : sizeof(lhs);                  \
+        if (memcmp(&lhs, &rhs, cmpsize) != 0) { ASSERT(__VA_ARGS__); }                             \
+    } while (0)
 ;

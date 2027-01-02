@@ -50,6 +50,16 @@ struct cartridge* mmu_eject_cartridge(void);
 
 // ========== Testing ==========
 #ifdef TESTING
+/**
+ * @brief Allows hooking the behaviour of `mmu_read()` and `mmu_write()`.
+ * @param read Read function pointer. Set to `NULL` to restore normal functionality.
+ * @param write Write function pointer. Set to `NULL` to restore normal functionality.
+ */
+void mmu_testing_set_io_hooks(
+    byte (*read)(const enum bus source, const word addr),
+    void (*write)(const enum bus source, const word addr, const byte value)
+);
+
 void mmu_testing_set_cartridge_hooks(
     byte (*cart_read)(struct cartridge* cart, const enum bus source, const word addr),
     void (*cart_write)(

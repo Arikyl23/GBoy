@@ -11,6 +11,7 @@
 
 #include "DEFINES.h"
 #include "components/cpu/cpu.h"
+#include "components/memory/mmu.h"
 #include "testing.h"
 #include "utility/macros.h"
 
@@ -35,16 +36,33 @@ struct memory_state {
     byte              ei;
 };
 
+struct bus_access {
+    enum bus source;
+    word     addr;
+    byte     value;
+    char     action;
+    bool     valid;
+};
+
 static struct {
     char*       json_text;
     size_t      json_text_length;
     const char* json_text_next_test;
 
+    byte opcode;
+    bool cb;
     struct {
         char*               name;
         struct memory_state initial;
         struct memory_state expected;
     } curr_test;
+
+    struct {
+        byte              mem[0x10000];
+        bool              defined[0x10000];
+        struct bus_access bus_log[16];
+        size_t            log_count;
+    } io;
 } m_ctx;
 
 static int  init(void);
@@ -56,12 +74,23 @@ static int  load_test_set(const char* filename);
 static int  unload_test_set(void);
 static bool run_test_set(void);
 
-static int  setup_next_test(void);
+static int  load_next_test(void);
+static int  setup_test_env(void);
 static bool run_test(void);
 static int  clear_curr_test(void);
 
 static size_t get_object_length(void);
 static int    parse_state(const cJSON* property, struct memory_state* state);
+
+static byte read_hook(const enum bus source, const word addr);
+static void write_hook(const enum bus source, const word addr, const byte value);
+static void log_io(
+    const enum bus source,
+    const word     addr,
+    const byte     value,
+    const char     action,
+    const bool     valid
+);
 
 int main(void) {
     // 0 indicates a success, 1 a failure
@@ -84,6 +113,7 @@ static bool test_core_opcodes(void) {
     const byte skip_opcodes[] =
         {0xCB, 0xD3, 0xDB, 0xDD, 0xE3, 0xE4, 0xEB, 0xEC, 0xED, 0xF4, 0xFC, 0xFD};
 
+    m_ctx.cb = false;
     for (word opcode = 0x0000; opcode < 0x0100; opcode++) {
         bool skip = false;
         for (int i = 0; i < GB_ARRAY_SIZEOF(skip_opcodes); i++) {
@@ -93,6 +123,8 @@ static bool test_core_opcodes(void) {
             }
         }
         if (skip == true) { continue; }
+
+        m_ctx.opcode = (byte)opcode;
 
         char* filepath;
         rc = SDL_asprintf(&filepath, "%s%.2x.json", TEST_DATA_DIR, opcode);
@@ -125,7 +157,10 @@ static bool test_core_opcodes(void) {
 static bool test_cb_opcodes(void) {
     int rc;
 
+    m_ctx.cb = true;
     for (word opcode = 0x0000; opcode < 0x0100; opcode++) {
+        m_ctx.opcode = (byte)opcode;
+
         char* filepath;
         rc = SDL_asprintf(&filepath, "%scb %.2x.json", TEST_DATA_DIR, opcode);
         if (rc < 0) {
@@ -159,9 +194,13 @@ static int init(void) {
     m_ctx.json_text_length    = 0;
     m_ctx.json_text_next_test = NULL;
 
+    m_ctx.opcode             = 0x00;
+    m_ctx.cb                 = false;
     m_ctx.curr_test.name     = NULL;
     m_ctx.curr_test.initial  = (struct memory_state){0};
     m_ctx.curr_test.expected = (struct memory_state){0};
+
+    mmu_testing_set_io_hooks(read_hook, write_hook);
 
     return 0;
 }
@@ -206,7 +245,7 @@ static int unload_test_set(void) {
 }
 static bool run_test_set(void) {
     do {
-        setup_next_test();
+        load_next_test();
         ASSERT_TRUE(run_test(), "Test \"%s\" failed.", m_ctx.curr_test.name);
         clear_curr_test();
     } while (m_ctx.json_text_next_test != NULL);
@@ -214,7 +253,7 @@ static bool run_test_set(void) {
     return true;
 }
 
-static int setup_next_test(void) {
+static int load_next_test(void) {
     cJSON* json_obj = NULL;
     cJSON* property = NULL;
 
@@ -282,8 +321,76 @@ cleanup:
     clear_curr_test();
     return -1;
 }
-static bool run_test(void) { return true; }
-static int  clear_curr_test(void) {
+static int setup_test_env(void) {
+    cpu_testing_set_registers(&m_ctx.curr_test.initial.reg);
+
+    SDL_zero(m_ctx.io);
+    for (int i = 0; i < m_ctx.curr_test.initial.ram_entry_count; i++) {
+        word addr              = m_ctx.curr_test.initial.ram_entries[i].addr;
+        byte value             = m_ctx.curr_test.initial.ram_entries[i].value;
+        m_ctx.io.defined[addr] = true;
+        m_ctx.io.mem[addr]     = value;
+    }
+
+    return 0;
+}
+static bool run_test(void) {
+    ASSERT_OK(setup_test_env(), "Failed to setup test environment for test");
+
+    // Execute opcode and ensure CPU reports success
+    ASSERT_OK(cpu_execute(), "CPU reported error status.");
+    struct registers results  = cpu_snapshot_registers();
+    struct registers expected = m_ctx.curr_test.expected.reg;
+
+#define ASSERT_REG(_reg)                                                                           \
+    do {                                                                                           \
+        ASSERT_EQ(                                                                                 \
+            results._reg,                                                                          \
+            expected._reg,                                                                         \
+            #_reg " Mismatch:\n\tExpected: 0x%.4X\n\tActual: 0x%.4X",                              \
+            expected._reg,                                                                         \
+            results._reg                                                                           \
+        );                                                                                         \
+    } while (0)
+
+    // Validate Registers
+    ASSERT_REG(PC);
+    ASSERT_REG(SP);
+    ASSERT_REG(BC);
+    ASSERT_REG(DE);
+    ASSERT_REG(HL);
+    ASSERT_REG(AF);
+    ASSERT_REG(IME);
+
+    // Validate Bus Operations
+    for (int i = 0; i < m_ctx.io.log_count; i++) {
+        struct bus_access log = m_ctx.io.bus_log[i];
+        ASSERT_TRUE(
+            log.valid,
+            "Invalid Bus Operation (%c):\n\tSource: %s\n\tADDR: 0x%.4X\n\tValue: 0x%.2X",
+            log.action,
+            bus_to_string(log.source),
+            log.addr,
+            log.value
+        );
+    }
+
+    // Validate Final Memory
+    for (int i = 0; i < m_ctx.curr_test.expected.ram_entry_count; i++) {
+        word addr  = m_ctx.curr_test.expected.ram_entries[i].addr;
+        byte value = m_ctx.curr_test.expected.ram_entries[i].value;
+        ASSERT_EQ(
+            m_ctx.io.mem[addr],
+            value,
+            "Memory Mismatch:\n\tExpected: 0x%.2X\n\tActual: 0x%.2X",
+            value,
+            m_ctx.io.mem[addr]
+        );
+    }
+
+    return true;
+}
+static int clear_curr_test(void) {
     SDL_free(m_ctx.curr_test.name);
     SDL_free(m_ctx.curr_test.initial.ram_entries);
     SDL_free(m_ctx.curr_test.expected.ram_entries);
@@ -385,4 +492,35 @@ static int parse_state(const cJSON* property, struct memory_state* state) {
 cleanup:
     if (state->ram_entries != NULL) { SDL_free(state->ram_entries); }
     return -1;
+}
+
+static byte read_hook(const enum bus source, const word addr) {
+    bool defined = m_ctx.io.defined[addr];
+    byte value   = m_ctx.io.mem[addr];
+    log_io(source, addr, value, 'r', defined);
+    return value;
+}
+static void write_hook(const enum bus source, const word addr, const byte value) {
+    bool defined = m_ctx.io.defined[addr];
+    log_io(source, addr, value, 'w', defined);
+    m_ctx.io.mem[addr] = value;
+}
+static void log_io(
+    const enum bus source,
+    const word     addr,
+    const byte     value,
+    const char     action,
+    const bool     valid
+) {
+    if (m_ctx.io.log_count >= GB_ARRAY_SIZEOF(m_ctx.io.bus_log)) {
+        log_fatal(-1, true, "Bus Log Overflowed. Unable to track io operations.");
+    }
+
+    m_ctx.io.bus_log[m_ctx.io.log_count++] = (struct bus_access){
+        .source = source,
+        .addr   = addr,
+        .value  = value,
+        .action = action,
+        .valid  = valid,
+    };
 }
